@@ -1,0 +1,1659 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Modulación FM — Desde Cero v2</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&family=Exo+2:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#050810;--bg2:#080f1a;--cyan:#00f5ff;--lime:#aaff00;
+    --orange:#ff6b00;--pink:#ff006e;--purple:#9d00ff;--white:#e8f4ff;
+    --muted:#5a7a9a;--card:rgba(0,245,255,0.05);--border:rgba(0,245,255,0.18);
+    --gold:#ffd700;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);font-family:'Exo 2',sans-serif;color:var(--white);overflow:hidden;height:100vh;width:100vw;}
+  #stars{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;}
+  .star{position:absolute;border-radius:50%;background:white;animation:twinkle var(--dur) ease-in-out infinite alternate;}
+  @keyframes twinkle{from{opacity:.1}to{opacity:.8}}
+  #deck{position:relative;z-index:2;height:100vh;width:100vw;}
+  .slide{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:36px 56px;opacity:0;pointer-events:none;transition:opacity .45s ease;}
+  .slide.active{opacity:1;pointer-events:all;}
+  #nav{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:100;display:flex;align-items:center;gap:14px;}
+  .nav-btn{background:rgba(0,245,255,.1);border:1px solid var(--cyan);color:var(--cyan);font-family:'Orbitron',sans-serif;font-size:12px;padding:9px 20px;cursor:pointer;transition:all .2s;letter-spacing:1px;clip-path:polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%);}
+  .nav-btn:hover{background:rgba(0,245,255,.2);box-shadow:0 0 16px var(--cyan);}
+  #slide-counter{font-family:'Share Tech Mono',monospace;color:var(--muted);font-size:12px;min-width:80px;text-align:center;}
+  #progress-bar{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,var(--cyan),var(--purple));transition:width .4s ease;z-index:200;box-shadow:0 0 10px var(--cyan);}
+  .slide-badge{position:absolute;top:18px;right:26px;font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--muted);border:1px solid var(--border);padding:3px 9px;}
+  .section-tag{font-family:'Orbitron',monospace;font-size:10px;letter-spacing:3px;color:var(--cyan);border:1px solid rgba(0,245,255,.3);padding:4px 13px;margin-bottom:15px;text-transform:uppercase;}
+  .slide-title{font-family:'Orbitron',sans-serif;font-weight:900;line-height:1.1;text-align:center;margin-bottom:20px;}
+  .slide-title.xl{font-size:clamp(32px,5vw,68px);}
+  .slide-title.lg{font-size:clamp(24px,3.4vw,48px);}
+  .slide-title.md{font-size:clamp(18px,2.6vw,36px);}
+  .glow-cyan{color:var(--cyan);text-shadow:0 0 28px var(--cyan),0 0 56px rgba(0,245,255,.4);}
+  .glow-lime{color:var(--lime);text-shadow:0 0 18px var(--lime);}
+  .glow-orange{color:var(--orange);text-shadow:0 0 18px var(--orange);}
+  .glow-pink{color:var(--pink);text-shadow:0 0 18px var(--pink);}
+  .glow-purple{color:var(--purple);text-shadow:0 0 18px var(--purple);}
+  .glow-gold{color:var(--gold);text-shadow:0 0 18px var(--gold);}
+  .card-grid{display:grid;gap:14px;width:100%;max-width:960px;}
+  .card-grid.col2{grid-template-columns:1fr 1fr;}
+  .card-grid.col3{grid-template-columns:1fr 1fr 1fr;}
+  .card{background:var(--card);border:1px solid var(--border);padding:18px 22px;position:relative;clip-path:polygon(0 0,calc(100% - 11px) 0,100% 11px,100% 100%,11px 100%,0 calc(100% - 11px));}
+  .card-accent{border-left:3px solid var(--cyan);}
+  .card-lime{border-left:3px solid var(--lime);border-color:rgba(170,255,0,.18);}
+  .card-orange{border-left:3px solid var(--orange);border-color:rgba(255,107,0,.18);}
+  .card-pink{border-left:3px solid var(--pink);border-color:rgba(255,0,110,.18);}
+  .card-purple{border-left:3px solid var(--purple);border-color:rgba(157,0,255,.18);}
+  .card-gold{border-left:3px solid var(--gold);border-color:rgba(255,215,0,.18);}
+  .card h3{font-family:'Orbitron',sans-serif;font-size:13px;letter-spacing:1px;margin-bottom:9px;}
+  .card p,.card li{font-size:14px;line-height:1.65;color:rgba(232,244,255,.85);}
+  .card ul{padding-left:16px;}
+  .formula-box{background:rgba(0,245,255,.06);border:1px solid var(--cyan);padding:16px 32px;margin:14px 0;text-align:center;font-family:'Share Tech Mono',monospace;}
+  .formula-box .formula{font-size:clamp(16px,2.3vw,30px);color:var(--cyan);}
+  .formula-box .label{font-size:12px;color:var(--muted);margin-top:7px;}
+  .analogy{background:linear-gradient(135deg,rgba(255,107,0,.08),rgba(157,0,255,.08));border:1px solid rgba(255,107,0,.35);padding:16px 22px;max-width:900px;width:100%;margin:12px 0;}
+  .analogy-title{font-family:'Orbitron',sans-serif;font-size:10px;letter-spacing:2px;color:var(--orange);margin-bottom:7px;}
+  .analogy p{font-size:14px;line-height:1.7;}
+  canvas{display:block;border:1px solid var(--border);}
+  .cmp-table{width:100%;max-width:820px;border-collapse:collapse;font-size:14px;}
+  .cmp-table th{font-family:'Orbitron',sans-serif;font-size:11px;letter-spacing:1px;padding:10px 18px;border-bottom:1px solid var(--border);text-align:left;}
+  .cmp-table td{padding:9px 18px;border-bottom:1px solid rgba(255,255,255,.06);}
+  .cmp-table tr:hover td{background:rgba(0,245,255,.04);}
+  .th-am{color:var(--orange);}.th-fm{color:var(--cyan);}
+  .step-list{list-style:none;max-width:800px;width:100%;}
+  .step-list li{display:flex;gap:16px;align-items:flex-start;margin-bottom:13px;font-size:15px;line-height:1.6;}
+  .step-num{flex-shrink:0;width:34px;height:34px;border:1px solid var(--cyan);color:var(--cyan);font-family:'Orbitron',sans-serif;font-size:13px;display:flex;align-items:center;justify-content:center;}
+  /* QUIZ */
+  .quiz-q{font-size:19px;font-weight:600;margin-bottom:18px;max-width:750px;text-align:center;line-height:1.5;}
+  .quiz-opts{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:760px;width:100%;}
+  .quiz-opt{background:rgba(0,245,255,.06);border:1px solid var(--border);padding:14px 18px;cursor:pointer;font-size:14px;transition:all .2s;text-align:center;clip-path:polygon(6px 0%,100% 0%,calc(100% - 6px) 100%,0% 100%);}
+  .quiz-opt:hover{background:rgba(0,245,255,.14);border-color:var(--cyan);}
+  .quiz-opt.correct{background:rgba(170,255,0,.15);border-color:var(--lime);color:var(--lime);}
+  .quiz-opt.wrong{background:rgba(255,0,110,.12);border-color:var(--pink);color:var(--pink);}
+  .quiz-feedback{font-size:14px;margin-top:13px;min-height:24px;font-style:italic;max-width:720px;text-align:center;line-height:1.5;}
+  .quiz-score{font-family:'Orbitron',sans-serif;font-size:12px;color:var(--muted);}
+  .big-emoji{font-size:58px;margin-bottom:12px;filter:drop-shadow(0 0 18px var(--cyan));}
+  .divider{width:56px;height:2px;background:var(--cyan);margin:13px auto;box-shadow:0 0 8px var(--cyan);}
+  .timeline{display:flex;gap:0;max-width:900px;width:100%;margin:16px 0;}
+  .tl-item{flex:1;position:relative;}
+  .tl-item::before{content:'';position:absolute;top:16px;left:50%;right:-50%;height:2px;background:var(--border);}
+  .tl-item:last-child::before{display:none;}
+  .tl-dot{width:32px;height:32px;border:2px solid var(--cyan);border-radius:50%;background:var(--bg);margin:0 auto 9px;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--cyan);font-family:'Orbitron',sans-serif;position:relative;z-index:1;box-shadow:0 0 10px var(--cyan);}
+  .tl-label{font-size:11px;text-align:center;color:rgba(232,244,255,.7);line-height:1.5;}
+  .lead{font-size:17px;line-height:1.75;color:rgba(232,244,255,.85);max-width:820px;text-align:center;margin-bottom:16px;}
+  .highlight{color:var(--cyan);font-weight:600;}
+  .hl-lime{color:var(--lime);font-weight:600;}
+  .hl-orange{color:var(--orange);font-weight:600;}
+  .hl-pink{color:var(--pink);font-weight:600;}
+  .hl-gold{color:var(--gold);font-weight:600;}
+  #s0-bg{position:absolute;inset:0;overflow:hidden;background:radial-gradient(ellipse 70% 60% at 50% 40%,rgba(0,245,255,.08) 0%,transparent 70%);}
+  .grid-lines{position:absolute;inset:0;background-image:linear-gradient(rgba(0,245,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(0,245,255,.04) 1px,transparent 1px);background-size:50px 50px;}
+  .subtitle-intro{font-family:'Share Tech Mono',monospace;font-size:16px;color:var(--muted);margin:10px 0 26px;text-align:center;letter-spacing:1px;}
+  .meta-row{display:flex;gap:28px;font-size:13px;color:var(--muted);font-family:'Share Tech Mono',monospace;}
+  .meta-row span{color:var(--cyan);}
+  /* Slider */
+  input[type=range]{-webkit-appearance:none;width:100%;height:4px;background:rgba(0,245,255,.2);border-radius:2px;outline:none;}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:var(--cyan);cursor:pointer;box-shadow:0 0 10px var(--cyan);}
+  .slider-label{font-family:'Share Tech Mono',monospace;font-size:13px;color:var(--cyan);margin-top:6px;text-align:center;}
+  /* Exercise */
+  .exercise-box{background:rgba(170,255,0,.05);border:1px solid rgba(170,255,0,.3);padding:20px 26px;max-width:900px;width:100%;margin:10px 0;}
+  .exercise-box .ex-title{font-family:'Orbitron',sans-serif;font-size:11px;letter-spacing:2px;color:var(--lime);margin-bottom:10px;}
+  .exercise-box p{font-size:15px;line-height:1.8;}
+  .sol-step{display:flex;gap:14px;align-items:flex-start;margin:8px 0;font-size:14px;line-height:1.6;}
+  .sol-num{flex-shrink:0;font-family:'Orbitron',sans-serif;font-size:11px;color:var(--lime);background:rgba(170,255,0,.1);border:1px solid rgba(170,255,0,.3);padding:4px 8px;}
+  .sol-hidden{filter:blur(5px);cursor:pointer;transition:filter .4s;user-select:none;}
+  .sol-hidden.revealed{filter:none;}
+  /* History */
+  .history-card{background:linear-gradient(135deg,rgba(255,215,0,.06),rgba(157,0,255,.06));border:1px solid rgba(255,215,0,.25);padding:20px 24px;max-width:900px;width:100%;margin:8px 0;}
+  .history-card .quote{font-size:16px;font-style:italic;line-height:1.8;color:rgba(232,244,255,.9);border-left:3px solid var(--gold);padding-left:16px;margin:10px 0;}
+  /* Carson extra */
+  .bw-viz{display:flex;align-items:center;justify-content:center;width:100%;max-width:840px;margin:10px 0;gap:8px;font-family:'Share Tech Mono',monospace;font-size:12px;}
+  .bw-bar{height:50px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;}
+</style>
+</head>
+<body>
+<div id="stars"></div>
+<div id="progress-bar"></div>
+<div id="deck">
+
+<!-- ══ SLIDE 0 — PORTADA ══ -->
+<div class="slide active" id="slide-0">
+  <div id="s0-bg"><div class="grid-lines"></div></div>
+  <div class="slide-badge">EPN · Sistemas de Telecomunicaciones</div>
+  <div class="big-emoji">📡</div>
+  <div class="slide-title xl"><span class="glow-cyan">MODULACIÓN</span><br><span style="color:var(--white)">DE FRECUENCIA</span></div>
+  <div class="subtitle-intro">// FM — Frequency Modulation //</div>
+  <div class="divider"></div>
+  <p class="lead">De cero hasta entenderla completamente.<br>Sin fórmulas raras. Con muchos ejemplos.</p>
+  <div class="meta-row">
+    <div>Duración: <span>2 horas</span></div>
+    <div>Nivel: <span>Principiante</span></div>
+    <div>Diapositivas: <span>27</span></div>
+  </div>
+</div>
+
+<!-- ══ SLIDE 1 — AGENDA ══ -->
+<div class="slide" id="slide-1">
+  <div class="slide-badge">01 / 27</div>
+  <div class="section-tag">📋 Agenda</div>
+  <div class="slide-title lg" style="color:var(--white)">¿Qué vamos a ver hoy?</div>
+  <div class="divider"></div>
+  <div class="card-grid col2" style="max-width:860px;">
+    <div class="card card-accent">
+      <h3 style="color:var(--cyan)">🕐 Primera Hora</h3>
+      <ul>
+        <li>¿Qué es una señal?</li>
+        <li>Frecuencia, amplitud y fase</li>
+        <li>¿Por qué necesitamos modular?</li>
+        <li>AM vs FM (introducción)</li>
+        <li>¿Cómo funciona FM?</li>
+        <li>Historia de FM — Edwin Armstrong</li>
+      </ul>
+    </div>
+    <div class="card card-lime">
+      <h3 style="color:var(--lime)">🕑 Segunda Hora</h3>
+      <ul>
+        <li>Desviación de frecuencia Δf (a fondo)</li>
+        <li>Índice de modulación β</li>
+        <li>Regla de Carson — explicación detallada</li>
+        <li>Ejercicio resuelto paso a paso</li>
+        <li>FM en el mundo real</li>
+        <li>Quiz de 15 preguntas</li>
+      </ul>
+    </div>
+  </div>
+  <div class="analogy" style="margin-top:14px;">
+    <div class="analogy-title">⚡ OBJETIVO DE HOY</div>
+    <p>Al terminar esta clase vas a entender <strong>cómo funciona la radio FM</strong> que escuchas todos los días, calcular su ancho de banda, y saber por qué un ingeniero llamado Armstrong casi pierde la vida por inventarla.</p>
+  </div>
+</div>
+
+<!-- ══ SLIDE 2 — ¿QUÉ ES UNA SEÑAL? ══ -->
+<div class="slide" id="slide-2">
+  <div class="slide-badge">02 / 27</div>
+  <div class="section-tag">🌊 Fundamentos</div>
+  <div class="slide-title lg" style="color:var(--white)">¿Qué es una <span class="glow-cyan">señal</span>?</div>
+  <div class="divider"></div>
+  <p class="lead">Una señal es <span class="highlight">información que varía en el tiempo</span>. Puede ser eléctrica, acústica, óptica…</p>
+  <canvas id="c-signal" width="820" height="120" style="max-width:100%;margin:8px 0;"></canvas>
+  <div class="card-grid col3" style="max-width:900px;margin-top:12px;">
+    <div class="card card-accent">
+      <h3 style="color:var(--cyan)">🔊 Señal de voz</h3>
+      <p>Cuando hablas, el aire vibra. Esa vibración es una señal <strong>analógica</strong> que cambia continuamente.</p>
+    </div>
+    <div class="card card-orange">
+      <h3 style="color:var(--orange)">🎵 Señal de audio</h3>
+      <p>La música también es una señal. El micrófono convierte el sonido en voltaje eléctrico.</p>
+    </div>
+    <div class="card card-purple">
+      <h3 style="color:var(--purple)">📺 Señal de video</h3>
+      <p>Las imágenes y los colores se representan como señales que varían en el tiempo.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SLIDE 3 — PARÁMETROS ══ -->
+<div class="slide" id="slide-3">
+  <div class="slide-badge">03 / 27</div>
+  <div class="section-tag">📐 Parámetros de una onda</div>
+  <div class="slide-title lg" style="color:var(--white)">Los <span class="glow-lime">3 parámetros</span> de toda onda</div>
+  <div class="divider"></div>
+  <canvas id="c-params" width="820" height="155" style="max-width:100%;margin:6px 0;"></canvas>
+  <div class="card-grid col3" style="max-width:900px;margin-top:10px;">
+    <div class="card card-orange">
+      <h3 style="color:var(--orange)">📏 AMPLITUD (A)</h3>
+      <p>La <strong>altura</strong> de la onda. Cuanta más amplitud, más fuerte es la señal.<br><br>📢 → Volumen del sonido</p>
+    </div>
+    <div class="card card-accent">
+      <h3 style="color:var(--cyan)">⏱ FRECUENCIA (f)</h3>
+      <p>Cuántas veces <strong>se repite por segundo</strong>. Medida en Hertz (Hz).<br><br>🎵 → Tono agudo/grave</p>
+    </div>
+    <div class="card card-purple">
+      <h3 style="color:var(--purple)">🔄 FASE (φ)</h3>
+      <p>El <strong>punto de inicio</strong> de la onda. Qué tan desplazada está respecto a otra.</p>
+    </div>
+  </div>
+  <div class="formula-box" style="max-width:700px;margin-top:10px;">
+    <div class="formula">s(t) = A · cos(2π·f·t + φ)</div>
+    <div class="label">Ecuación de una onda senoidal — cada parámetro puede ser modificado para transmitir info</div>
+  </div>
+</div>
+
+<!-- ══ SLIDE 4 — FRECUENCIA ══ -->
+<div class="slide" id="slide-4">
+  <div class="slide-badge">04 / 27</div>
+  <div class="section-tag">📡 Frecuencia a fondo</div>
+  <div class="slide-title md" style="color:var(--white)">Entendiendo la <span class="glow-cyan">Frecuencia</span> para siempre</div>
+  <div class="divider"></div>
+  <div class="analogy">
+    <div class="analogy-title">🏊 ANALOGÍA — OLAS DEL MAR</div>
+    <p>Estás en la playa y cuentas cuántas olas llegan por segundo. Si llegan <strong>10 olas por segundo</strong>, esa es la "frecuencia". En electrónica usamos <strong>ciclos por segundo = Hertz (Hz)</strong>.</p>
+  </div>
+  <div class="card-grid col2" style="max-width:860px;margin-top:14px;">
+    <div class="card card-accent">
+      <h3 style="color:var(--cyan)">Ejemplos de frecuencia</h3>
+      <ul>
+        <li>Sonido grave: ~60 Hz</li>
+        <li>Voz humana: 300 Hz – 3 400 Hz</li>
+        <li>Sonido agudo: ~15 000 Hz</li>
+        <li>Radio AM: ~1 000 kHz (1 MHz)</li>
+        <li><strong>Radio FM: 88 – 108 MHz</strong></li>
+        <li>WiFi 2.4 GHz: 2 400 MHz</li>
+      </ul>
+    </div>
+    <div class="card card-lime">
+      <h3 style="color:var(--lime)">Unidades de frecuencia</h3>
+      <ul>
+        <li>1 <strong>Hz</strong> = 1 ciclo/segundo</li>
+        <li>1 <strong>kHz</strong> = 1 000 Hz</li>
+        <li>1 <strong>MHz</strong> = 1 000 000 Hz</li>
+        <li>1 <strong>GHz</strong> = 1 000 000 000 Hz</li>
+      </ul>
+      <p style="margin-top:10px;font-size:13px;color:var(--muted)">¡FM opera a millones de ciclos por segundo!</p>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SLIDE 5 — ¿POR QUÉ MODULAR? ══ -->
+<div class="slide" id="slide-5">
+  <div class="slide-badge">05 / 27</div>
+  <div class="section-tag">❓ El problema</div>
+  <div class="slide-title lg" style="color:var(--white)">¿Por qué no transmitir <span class="glow-pink">directo</span>?</div>
+  <div class="divider"></div>
+  <p class="lead">Si quieres transmitir tu voz por radio, <span class="hl-pink">NO puedes</span> enviar la señal directamente. ¿Por qué?</p>
+  <div class="card-grid col2" style="max-width:900px;">
+    <div class="card card-pink">
+      <h3 style="color:var(--pink)">😤 Problemas sin modulación</h3>
+      <ul>
+        <li>Voz a 300–3400 Hz → necesitaría antenas de <strong>kilómetros</strong></li>
+        <li>Todos transmiten en las mismas frecuencias bajas → <strong>interferencia total</strong></li>
+        <li>La señal se debilitaría a pocos metros</li>
+        <li>No podrían coexistir múltiples emisoras</li>
+      </ul>
+    </div>
+    <div class="card card-lime">
+      <h3 style="color:var(--lime)">✅ La solución: MODULAR</h3>
+      <ul>
+        <li>"Pegamos" la voz a una portadora de alta frecuencia</li>
+        <li>Cada emisora usa una frecuencia diferente → <strong>no hay interferencia</strong></li>
+        <li>La antena puede ser pequeña (centímetros)</li>
+        <li>La señal viaja kilómetros sin problema</li>
+      </ul>
+    </div>
+  </div>
+  <div class="analogy" style="margin-top:12px;">
+    <div class="analogy-title">🚢 ANALOGÍA — BARCO Y CARGA</div>
+    <p>La portadora es un <strong>barco grande y rápido</strong>. Tu voz es la <strong>carga</strong>. No puedes enviar la carga sola por el océano — necesitas el barco. Modular = <strong>cargar la información en el barco</strong>.</p>
+  </div>
+</div>
+
+<!-- ══ SLIDE 6 — AM vs FM ══ -->
+<div class="slide" id="slide-6">
+  <div class="slide-badge">06 / 27</div>
+  <div class="section-tag">⚡ Tipos de modulación</div>
+  <div class="slide-title lg" style="color:var(--white)">AM vs FM — La idea básica</div>
+  <div class="divider"></div>
+  <p class="lead">Hay <strong>3 parámetros</strong> que modificar. Los 2 más usados son <span class="hl-orange">AM</span> y <span class="highlight">FM</span>.</p>
+  <canvas id="c-amvsfm" width="820" height="240" style="max-width:100%;margin:8px 0;"></canvas>
+  <div class="card-grid col2" style="max-width:860px;margin-top:8px;">
+    <div class="card card-orange">
+      <h3 style="color:var(--orange)">📻 AM — Amplitude Modulation</h3>
+      <p>La <strong>amplitud</strong> varía según la información. La frecuencia queda fija.<br><br><em>Ejemplo: Radio AM 530–1700 kHz</em></p>
+    </div>
+    <div class="card card-accent">
+      <h3 style="color:var(--cyan)">📡 FM — Frequency Modulation</h3>
+      <p>La <strong>frecuencia</strong> varía según la información. La amplitud queda fija.<br><br><em>Ejemplo: Radio FM 88–108 MHz</em></p>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SLIDE 7 — PORTADORA Y MODULADORA ══ -->
+<div class="slide" id="slide-7">
+  <div class="slide-badge">07 / 27</div>
+  <div class="section-tag">📡 Conceptos FM</div>
+  <div class="slide-title md" style="color:var(--white)">Las 2 señales: <span class="glow-cyan">portadora</span> y <span class="glow-lime">moduladora</span></div>
+  <div class="divider"></div>
+  <div class="card-grid col2" style="max-width:900px;margin-bottom:12px;">
+    <div class="card card-accent">
+      <h3 style="color:var(--cyan)">🛸 SEÑAL PORTADORA (Carrier)</h3>
+      <p><strong>¿Qué es?</strong> Onda senoidal de <em>alta frecuencia</em> generada por el transmisor.</p><br>
+      <p><strong>¿Para qué?</strong> Transportar la información por el aire.</p><br>
+      <div class="formula-box" style="padding:8px 14px;margin:0;"><div class="formula" style="font-size:15px;">c(t) = A<sub>c</sub> · cos(2π·f<sub>c</sub>·t)</div></div><br>
+      <p><em>Ejemplo: 98.5 MHz (emisora)</em></p>
+    </div>
+    <div class="card card-lime">
+      <h3 style="color:var(--lime)">🎙️ SEÑAL MODULADORA (Message)</h3>
+      <p><strong>¿Qué es?</strong> La información: voz, música, datos.</p><br>
+      <p><strong>¿Cómo es?</strong> Frecuencia baja (audioband), 20 Hz – 20 kHz.</p><br>
+      <div class="formula-box" style="padding:8px 14px;margin:0;border-color:var(--lime);"><div class="formula" style="font-size:15px;color:var(--lime);">m(t) = A<sub>m</sub> · cos(2π·f<sub>m</sub>·t)</div></div><br>
+      <p><em>Ejemplo: Voz ~1 kHz</em></p>
+    </div>
+  </div>
+  <canvas id="c-carrier" width="820" height="110" style="max-width:100%;"></canvas>
+</div>
+
+<!-- ══ SLIDE 8 — CÓMO FUNCIONA FM ══ -->
+<div class="slide" id="slide-8">
+  <div class="slide-badge">08 / 27</div>
+  <div class="section-tag">⚙️ El corazón de FM</div>
+  <div class="slide-title lg" style="color:var(--white)">¿Cómo funciona <span class="glow-cyan">FM</span> exactamente?</div>
+  <div class="divider"></div>
+  <p class="lead">La <span class="highlight">frecuencia de la portadora cambia</span> de acuerdo al valor de la señal de audio en cada instante.</p>
+  <canvas id="c-fm-anim" width="820" height="165" style="max-width:100%;margin:6px 0;"></canvas>
+  <div class="card-grid col3" style="max-width:900px;margin-top:8px;">
+    <div class="card card-accent">
+      <h3 style="color:var(--cyan)">📈 Señal positiva alta</h3>
+      <p>Cuando la música tiene un pico, la portadora <strong>sube</strong> de frecuencia (ciclos más apretados).</p>
+    </div>
+    <div class="card" style="border-left:3px solid var(--muted);">
+      <h3 style="color:var(--muted)">➡️ Señal en cero</h3>
+      <p>Cuando la señal vale cero, mantiene su <strong>frecuencia central</strong> f<sub>c</sub>.</p>
+    </div>
+    <div class="card card-orange">
+      <h3 style="color:var(--orange)">📉 Señal negativa</h3>
+      <p>Cuando la señal tiene un valle, la portadora <strong>baja</strong> de frecuencia (ciclos más estirados).</p>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SLIDE 9 — ECUACIÓN FM ══ -->
+<div class="slide" id="slide-9">
+  <div class="slide-badge">09 / 27</div>
+  <div class="section-tag">📐 La ecuación</div>
+  <div class="slide-title md" style="color:var(--white)">La ecuación de <span class="glow-cyan">FM</span> — sin miedo</div>
+  <div class="divider"></div>
+  <div class="formula-box" style="max-width:780px;">
+    <div class="formula" style="font-size:clamp(14px,2vw,26px);">s<sub>FM</sub>(t) = A<sub>c</sub> · cos( 2π·f<sub>c</sub>·t + 2π·k<sub>f</sub> · ∫m(τ)dτ )</div>
+    <div class="label">Ecuación general de la señal FM</div>
+  </div>
+  <div class="card-grid col2" style="max-width:880px;margin-top:14px;">
+    <div class="card card-accent">
+      <h3 style="color:var(--cyan)">Parte constante</h3>
+      <ul>
+        <li><strong>A<sub>c</sub></strong> = Amplitud portadora (NO cambia en FM)</li>
+        <li><strong>f<sub>c</sub></strong> = Frecuencia central portadora</li>
+        <li><strong>t</strong> = Tiempo</li>
+      </ul>
+    </div>
+    <div class="card card-lime">
+      <h3 style="color:var(--lime)">Parte variable — la magia</h3>
+      <ul>
+        <li><strong>k<sub>f</sub></strong> = Sensibilidad de frecuencia (Hz/V)</li>
+        <li><strong>m(t)</strong> = Señal moduladora (voz/música)</li>
+        <li><strong>∫m(τ)dτ</strong> = Variación acumulada</li>
+      </ul>
+    </div>
+  </div>
+  <div class="analogy" style="margin-top:10px;">
+    <div class="analogy-title">💡 EN PALABRAS SIMPLES</div>
+    <p>Frecuencia instantánea: <strong>f<sub>i</sub>(t) = f<sub>c</sub> + k<sub>f</sub> · m(t)</strong> — es decir, la frecuencia central más un ajuste proporcional al valor del audio en cada instante.</p>
+  </div>
+</div>
+
+<!-- ══ SLIDE 10 — HISTORIA FM — ARMSTRONG ══ -->
+<div class="slide" id="slide-10">
+  <div class="slide-badge">10 / 27</div>
+  <div class="section-tag">📜 La historia más dramática de las telecomunicaciones</div>
+  <div class="slide-title md" style="color:var(--white)">Edwin Armstrong — El hombre que <span class="glow-gold">casi muere por inventar FM</span></div>
+  <div class="divider"></div>
+
+  <!-- Timeline horizontal de su vida -->
+  <div style="display:flex;width:100%;max-width:940px;gap:0;margin-bottom:14px;position:relative;">
+    <!-- línea de tiempo -->
+    <div style="position:absolute;top:22px;left:5%;right:5%;height:2px;background:linear-gradient(90deg,var(--gold),var(--purple));z-index:0;"></div>
+
+    <!-- Evento 1 -->
+    <div style="flex:1;text-align:center;position:relative;z-index:1;padding:0 4px;">
+      <div style="width:44px;height:44px;border-radius:50%;background:var(--bg);border:2px solid var(--gold);margin:0 auto 8px;display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 0 14px var(--gold);">🎓</div>
+      <div style="font-family:'Orbitron',sans-serif;font-size:10px;color:var(--gold);margin-bottom:4px;">1912</div>
+      <div style="font-size:12px;line-height:1.5;color:rgba(232,244,255,.85);">Se gradúa en Columbia. Patenta el circuito regenerativo, base de los radios modernos.</div>
+    </div>
+
+    <!-- Evento 2 -->
+    <div style="flex:1;text-align:center;position:relative;z-index:1;padding:0 4px;">
+      <div style="width:44px;height:44px;border-radius:50%;background:var(--bg);border:2px solid var(--orange);margin:0 auto 8px;display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 0 14px var(--orange);">⚡</div>
+      <div style="font-family:'Orbitron',sans-serif;font-size:10px;color:var(--orange);margin-bottom:4px;">1933</div>
+      <div style="font-size:12px;line-height:1.5;color:rgba(232,244,255,.85);">Patenta FM de banda ancha. Toda la industria lo llama loco.</div>
+    </div>
+
+    <!-- Evento 3 -->
+    <div style="flex:1;text-align:center;position:relative;z-index:1;padding:0 4px;">
+      <div style="width:44px;height:44px;border-radius:50%;background:var(--bg);border:2px solid var(--cyan);margin:0 auto 8px;display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 0 14px var(--cyan);">🏙️</div>
+      <div style="font-family:'Orbitron',sans-serif;font-size:10px;color:var(--cyan);margin-bottom:4px;">1935</div>
+      <div style="font-size:12px;line-height:1.5;color:rgba(232,244,255,.85);">Instala el primer transmisor FM en el piso 85 del Empire State Building, Nueva York.</div>
+    </div>
+
+    <!-- Evento 4 -->
+    <div style="flex:1;text-align:center;position:relative;z-index:1;padding:0 4px;">
+      <div style="width:44px;height:44px;border-radius:50%;background:var(--bg);border:2px solid var(--pink);margin:0 auto 8px;display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 0 14px var(--pink);">⚔️</div>
+      <div style="font-family:'Orbitron',sans-serif;font-size:10px;color:var(--pink);margin-bottom:4px;">1940s</div>
+      <div style="font-size:12px;line-height:1.5;color:rgba(232,244,255,.85);">RCA lo bloquea legalmente. Gasta toda su fortuna en abogados. Su esposa lo abandona.</div>
+    </div>
+
+    <!-- Evento 5 -->
+    <div style="flex:1;text-align:center;position:relative;z-index:1;padding:0 4px;">
+      <div style="width:44px;height:44px;border-radius:50%;background:var(--bg);border:2px solid var(--purple);margin:0 auto 8px;display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 0 14px var(--purple);">😔</div>
+      <div style="font-family:'Orbitron',sans-serif;font-size:10px;color:var(--purple);margin-bottom:4px;">1954</div>
+      <div style="font-size:12px;line-height:1.5;color:rgba(232,244,255,.85);">Muere arruinado y solo. Años después la justicia le da la razón. FM conquista el mundo.</div>
+    </div>
+  </div>
+
+  <!-- La noche del Empire State — historia central -->
+  <div class="history-card" style="max-width:940px;width:100%;">
+    <p style="font-family:'Orbitron',sans-serif;font-size:10px;letter-spacing:2px;color:var(--gold);margin-bottom:10px;">🏙️ LA NOCHE DEL EMPIRE STATE — 1935, NUEVA YORK</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;">
+      <div>
+        <p style="font-size:14px;line-height:1.85;">Era una noche fría. Armstrong había convencido al dueño del Empire State de instalar una antena en el piso 85 — <strong>a 320 metros de altura</strong>. Desde allí, su transmisor FM enviaba señales hacia receptores en Nueva Jersey.</p>
+        <br>
+        <p style="font-size:14px;line-height:1.85;">En la demostración ante ingenieros de RCA, hizo algo que nadie esperaba: mientras la señal FM llegaba perfectamente clara, puso un <strong>ventilador frente al micrófono</strong>. El receptor reproducía el sonido del viento con una nitidez impactante — cero interferencia, cero ruido.</p>
+      </div>
+      <div>
+        <div class="quote" style="margin:0 0 12px 0;">"Gentlemen, this is FM." — Armstrong apagó el ventilador. Silencio total en el receptor. La sala quedó muda.</div>
+        <p style="font-size:14px;line-height:1.85;">En AM, ese mismo ventilador hubiera sido <strong>ruido inaudible entre estática</strong>. La diferencia era tan brutal que varios ingenieros de RCA pensaron que era un truco.</p>
+        <br>
+        <p style="font-size:14px;line-height:1.85;color:var(--gold);">⚠️ David Sarnoff, el dueño de RCA, entendió que FM destruiría sus inversiones en AM. En vez de adoptarla, comenzó a bloquearla legalmente durante casi <strong>20 años</strong>.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SLIDE 11 — Δf CONCEPTO ══ -->
+<div class="slide" id="slide-11">
+  <div class="slide-badge">11 / 27</div>
+  <div class="section-tag">📐 Desviación de frecuencia</div>
+  <div class="slide-title md" style="color:var(--white)"><span class="glow-orange">Desviación de Frecuencia</span> — Δf (Delta f)</div>
+  <div class="divider"></div>
+  <p class="lead">Es <span class="hl-orange">qué tanto se aleja</span> la frecuencia de la portadora de su valor central, dependiendo de la señal de audio.</p>
+  <div class="card-grid col2" style="max-width:900px;margin-bottom:12px;">
+    <div class="card card-orange">
+      <h3 style="color:var(--orange)">📌 Definición formal</h3>
+      <div class="formula-box" style="padding:10px 16px;margin:8px 0;border-color:var(--orange);">
+        <div class="formula" style="color:var(--orange);font-size:22px;">Δf = k<sub>f</sub> · A<sub>m</sub></div>
+        <div class="label">k<sub>f</sub> = sensibilidad (Hz/V) · A<sub>m</sub> = amplitud del audio</div>
+      </div>
+      <p><strong>Δf</strong> es la desviación <em>máxima</em>. La frecuencia instantánea va y viene entre:<br>f<sub>c</sub> − Δf &nbsp;↔&nbsp; f<sub>c</sub> + Δf</p>
+    </div>
+    <div class="card card-accent">
+      <h3 style="color:var(--cyan)">🎚️ ¿Qué controla Δf?</h3>
+      <ul style="line-height:2.0;">
+        <li>🔊 <strong>Audio fuerte</strong> (A<sub>m</sub> grande) → Δf <strong>grande</strong> → la freq se aleja mucho del centro</li>
+        <li>🔇 <strong>Audio suave</strong> (A<sub>m</sub> pequeño) → Δf <strong>pequeño</strong> → la freq se aleja poco</li>
+        <li>🤫 <strong>Silencio total</strong> (A<sub>m</sub> = 0) → Δf = 0 → la freq <strong>no se mueve</strong></li>
+      </ul>
+    </div>
+  </div>
+  <div class="analogy">
+    <div class="analogy-title">🎵 ANALOGÍA — EL VOLUMEN DEL AUDIO CONTROLA EL "VIAJE" DE LA FRECUENCIA</div>
+    <p>Imagina que la frecuencia central es tu <strong>casa</strong>. Δf es <strong>qué tan lejos puedes alejarte</strong>. Cuando la música está fuerte, te alejas mucho. Cuando baja el volumen, te quedas cerca. En silencio, te quedas en casa.</p>
+  </div>
+</div>
+
+<!-- ══ SLIDE 12 — Δf VISUALIZACIÓN INTERACTIVA ══ -->
+<div class="slide" id="slide-12">
+  <div class="slide-badge">12 / 27</div>
+  <div class="section-tag">🎛️ Desviación — Interactivo</div>
+  <div class="slide-title md" style="color:var(--white)">Δf en <span class="glow-cyan">acción</span> — mueve el slider</div>
+  <div class="divider"></div>
+  <canvas id="c-deviation-interactive" width="820" height="180" style="max-width:100%;margin:4px 0;"></canvas>
+  <div style="max-width:820px;width:100%;padding:0 10px;margin-top:8px;">
+    <input type="range" id="slider-df" min="10" max="90" value="40" style="width:100%;">
+    <div class="slider-label" id="label-df">Δf = 40 kHz (mueve para cambiar la desviación)</div>
+  </div>
+  <div class="card-grid col3" style="max-width:900px;margin-top:12px;">
+    <div class="card card-orange">
+      <h3 style="color:var(--orange)">Δf pequeño (&lt;25 kHz)</h3>
+      <p>FM de <strong>banda estrecha</strong>. Poca variación. Menos calidad de audio pero ocupa poco espectro.</p>
+    </div>
+    <div class="card card-accent">
+      <h3 style="color:var(--cyan)">Δf = 75 kHz</h3>
+      <p>Estándar de <strong>radio FM comercial</strong>. Máxima desviación permitida para calidad de audio óptima.</p>
+    </div>
+    <div class="card card-lime">
+      <h3 style="color:var(--lime)">Δf grande (&gt;75 kHz)</h3>
+      <p>Más calidad de audio pero <strong>ocupa más espectro</strong>. Prohibido en radio FM comercial.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SLIDE 13 — Δf EJEMPLOS NUMÉRICOS ══ -->
+<div class="slide" id="slide-13">
+  <div class="slide-badge">13 / 27</div>
+  <div class="section-tag">🔢 Desviación — Números</div>
+  <div class="slide-title md" style="color:var(--white)">Δf con <span class="glow-lime">números reales</span></div>
+  <div class="divider"></div>
+  <p class="lead">Veamos cómo Δf determina dónde "viaja" la frecuencia de la portadora en casos concretos:</p>
+  <div class="card-grid col3" style="max-width:960px;margin-bottom:14px;">
+    <div class="card card-orange">
+      <h3 style="color:var(--orange)">📻 Radio FM Quito — 94.5 MHz</h3>
+      <ul>
+        <li>f<sub>c</sub> = 94.5 MHz</li>
+        <li>Δf = ±75 kHz (estándar)</li>
+        <li>f<sub>máx</sub> = <strong>94.575 MHz</strong></li>
+        <li>f<sub>mín</sub> = <strong>94.425 MHz</strong></li>
+        <li>Rango total: 150 kHz</li>
+      </ul>
+    </div>
+    <div class="card card-accent">
+      <h3 style="color:var(--cyan)">🚔 Policía — VHF Estrecha</h3>
+      <ul>
+        <li>f<sub>c</sub> = 155 MHz</li>
+        <li>Δf = ±2.5 kHz (estrecha)</li>
+        <li>f<sub>máx</sub> = <strong>155.0025 MHz</strong></li>
+        <li>f<sub>mín</sub> = <strong>154.9975 MHz</strong></li>
+        <li>Rango total: 5 kHz</li>
+      </ul>
+    </div>
+    <div class="card card-purple">
+      <h3 style="color:var(--purple)">🔬 Relación con k<sub>f</sub></h3>
+      <ul>
+        <li>Si k<sub>f</sub> = 25 kHz/V y A<sub>m</sub> = 3V:</li>
+        <li>Δf = 25 × 3 = <strong>75 kHz</strong></li>
+        <li>Si A<sub>m</sub> sube a 4V:</li>
+        <li>Δf = 25 × 4 = <strong>100 kHz</strong></li>
+      </ul>
+      <p style="margin-top:8px;font-size:12px;color:var(--muted)">¡Más volumen → más desviación!</p>
+    </div>
+  </div>
+  <div class="analogy">
+    <div class="analogy-title">🎯 REGLA DE ORO — PARA RECORDARLO SIEMPRE</div>
+    <p><strong>Δf depende de la AMPLITUD del audio</strong> (qué tan fuerte suena) — NO de su frecuencia. Un sonido grave fuerte y uno agudo fuerte generan el mismo Δf si tienen la misma amplitud.</p>
+  </div>
+</div>
+
+<!-- ══ SLIDE 14 — ÍNDICE β ══ -->
+<div class="slide" id="slide-14">
+  <div class="slide-badge">14 / 27</div>
+  <div class="section-tag">📊 Parámetro clave</div>
+  <div class="slide-title md" style="color:var(--white)">Índice de Modulación <span class="glow-purple">β (beta)</span></div>
+  <div class="divider"></div>
+  <div class="formula-box" style="max-width:600px;">
+    <div class="formula" style="color:var(--purple);font-size:clamp(20px,3vw,42px);">β = Δf / f<sub>m</sub></div>
+    <div class="label">Desviación máxima / Frecuencia de la señal moduladora</div>
+  </div>
+  <div class="card-grid col3" style="max-width:900px;margin-top:12px;">
+    <div class="card" style="border-left:3px solid var(--purple);border-color:rgba(157,0,255,.2);">
+      <h3 style="color:var(--purple)">β &lt; 1 — Banda Estrecha</h3>
+      <p>Poca desviación, ocupa poco espectro. Menos calidad.<br><br><em>Uso: walkie-talkies, policía</em></p>
+    </div>
+    <div class="card card-accent">
+      <h3 style="color:var(--cyan)">β &gt; 1 — Banda Ancha</h3>
+      <p>Mucha desviación, ocupa más espectro. Mayor calidad.<br><br><em>Uso: radio FM comercial (β ≈ 5)</em></p>
+    </div>
+    <div class="card card-lime">
+      <h3 style="color:var(--lime)">Ejemplo Radio FM</h3>
+      <p>Δf = 75 kHz<br>f<sub>m</sub> = 15 kHz<br><br><strong>β = 75 / 15 = 5</strong></p>
+    </div>
+  </div>
+  <div class="analogy" style="margin-top:12px;">
+    <div class="analogy-title">🏎️ ANALOGÍA — β COMO EL "RANGO DE VELOCIDAD"</div>
+    <p>Imagina que f<sub>c</sub> es tu velocidad crucero. β es <strong>qué tanto varía tu velocidad</strong> al manejar. Con β grande, acelerarás y frenarás mucho — más información, más variación. Con β pequeño, casi no aceleras — poca información, poco espacio.</p>
+  </div>
+</div>
+
+<!-- ══ SLIDE 15 — REGLA DE CARSON ══ -->
+<div class="slide" id="slide-15">
+  <div class="slide-badge">15 / 27</div>
+  <div class="section-tag">📡 Ancho de Banda</div>
+  <div class="slide-title md" style="color:var(--white)">Regla de Carson — <span class="glow-lime">explicada de verdad</span></div>
+  <div class="divider"></div>
+  <div class="formula-box" style="max-width:760px;">
+    <div class="formula" style="color:var(--lime);font-size:clamp(18px,2.6vw,38px);">BW = 2 · (Δf + f<sub>m</sub>) = 2 · f<sub>m</sub> · (β + 1)</div>
+    <div class="label">Regla de Carson — captura el 98% de la potencia de la señal FM</div>
+  </div>
+  <div class="card-grid col2" style="max-width:900px;margin-top:10px;">
+    <div class="card card-accent">
+      <h3 style="color:var(--cyan)">¿Por qué existe esta regla?</h3>
+      <p>La señal FM real tiene <em>infinitas</em> componentes espectrales (funciones matemáticas de Bessel). Calcular cada una es muy complejo. Carson descubrió que con solo <strong>2 términos simples</strong> — la desviación y la frecuencia del audio — puedes estimar el ancho de banda que contiene el <strong>98% de la potencia útil</strong>.</p>
+    </div>
+    <div class="card card-lime">
+      <h3 style="color:var(--lime)">¿Qué significa cada término?</h3>
+      <ul>
+        <li><strong>2 · Δf</strong> = el "espacio" que ocupa la variación de frecuencia</li>
+        <li><strong>2 · f<sub>m</sub></strong> = el "espacio" que ocupa el audio en sí mismo</li>
+        <li>La suma de los dos da el <strong>ancho de banda total</strong></li>
+      </ul>
+      <p style="margin-top:8px;font-size:13px;color:var(--muted)">Es una regla práctica, no exacta — pero es la que se usa en ingeniería.</p>
+    </div>
+  </div>
+  <div class="analogy" style="margin-top:10px;">
+    <div class="analogy-title">🛣️ ANALOGÍA — CARRILES EN LA AUTOPISTA</div>
+    <p>El BW es el <strong>espacio en la carretera</strong> que ocupa tu señal. Si tienes mucho Δf (audio fuerte) y mucho f<sub>m</sub> (audio a alta frecuencia), necesitas más carriles. La Regla de Carson calcula exactamente cuántos carriles necesitas.</p>
+  </div>
+</div>
+
+<!-- ══ SLIDE 16 — CARSON EN DETALLE ══ -->
+<div class="slide" id="slide-16">
+  <div class="slide-badge">16 / 27</div>
+  <div class="section-tag">📡 Carson — Visualización</div>
+  <div class="slide-title md" style="color:var(--white)">¿Qué cambia el <span class="glow-lime">ancho de banda</span>?</div>
+  <div class="divider"></div>
+  <canvas id="c-carson" width="820" height="170" style="max-width:100%;margin:6px 0;"></canvas>
+  <div class="card-grid col2" style="max-width:900px;margin-top:10px;">
+    <div class="card card-lime">
+      <h3 style="color:var(--lime)">📐 Radio FM Comercial</h3>
+      <ul>
+        <li>Δf = 75 kHz, f<sub>m</sub> = 15 kHz</li>
+        <li>BW = 2·(75+15) = <strong>180 kHz</strong></li>
+        <li>Canal estándar = 200 kHz (hay margen de guarda)</li>
+        <li>En la banda 88–108 MHz: <strong>100 canales posibles</strong></li>
+      </ul>
+    </div>
+    <div class="card card-orange">
+      <h3 style="color:var(--orange)">⚖️ El Trade-off de FM</h3>
+      <ul>
+        <li>🎵 Mayor Δf → Mejor calidad de audio</li>
+        <li>📶 Mayor Δf → Mayor ancho de banda</li>
+        <li>📻 Mayor BW → Menos canales caben en la banda</li>
+        <li>🔧 El ingeniero debe <strong>balancear</strong> calidad vs. eficiencia espectral</li>
+      </ul>
+    </div>
+  </div>
+  <div style="background:rgba(170,255,0,.05);border:1px solid rgba(170,255,0,.2);padding:10px 18px;max-width:900px;width:100%;margin-top:8px;">
+    <p style="font-size:13px;font-family:'Share Tech Mono',monospace;color:var(--lime);">Carson (1922) demostró esto matemáticamente, aunque la FM práctica la inventó Armstrong en 1933. La regla lleva el nombre de quien hizo la teoría, no de quien la aplicó.</p>
+  </div>
+</div>
+
+<!-- ══ SLIDE 17 — EJERCICIO RESUELTO ══ -->
+<div class="slide" id="slide-17">
+  <div class="slide-badge">17 / 27</div>
+  <div class="section-tag">✏️ Ejercicio resuelto paso a paso</div>
+  <div class="slide-title md" style="color:var(--white)">Resolvemos todo — <span class="glow-lime">sin saltarnos nada</span></div>
+  <div class="divider"></div>
+
+  <!-- Enunciado narrativo -->
+  <div style="background:linear-gradient(135deg,rgba(255,215,0,.06),rgba(0,245,255,.04));border:1px solid rgba(255,215,0,.3);padding:14px 22px;max-width:940px;width:100%;margin-bottom:10px;">
+    <div style="font-family:'Orbitron',sans-serif;font-size:10px;letter-spacing:2px;color:var(--gold);margin-bottom:9px;">📋 ENUNCIADO</div>
+    <p style="font-size:14px;line-height:1.85;">Una emisora de radio FM en Quito transmite con una <strong>frecuencia portadora de 101.3 MHz</strong>. En el estudio, el locutor habla frente al micrófono generando una señal de audio modelada como una sinusoide de <strong>frecuencia f<sub>m</sub> = 5 kHz</strong> y amplitud <strong>A<sub>m</sub> = 3 V</strong>. El modulador FM del transmisor tiene una sensibilidad de <strong>k<sub>f</sub> = 25 kHz/V</strong>.</p>
+    <p style="font-size:14px;line-height:1.85;margin-top:8px;color:rgba(232,244,255,.75);">Se pide calcular: &nbsp;<strong style="color:var(--orange);">(a)</strong> la desviación de frecuencia Δf, &nbsp;<strong style="color:var(--purple);">(b)</strong> el índice de modulación β, &nbsp;<strong style="color:var(--lime);">(c)</strong> el ancho de banda de la señal FM, &nbsp;<strong style="color:var(--cyan);">(d)</strong> el rango de frecuencias que ocupa en el espectro.</p>
+  </div>
+
+  <!-- Datos del problema -->
+  <div style="background:linear-gradient(135deg,rgba(0,245,255,.07),rgba(170,255,0,.05));border:1px solid rgba(0,245,255,.3);padding:14px 22px;max-width:940px;width:100%;margin-bottom:14px;">
+    <div style="font-family:'Orbitron',sans-serif;font-size:10px;letter-spacing:2px;color:var(--cyan);margin-bottom:8px;">🔢 DATOS IDENTIFICADOS</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <div style="background:rgba(0,245,255,.1);border:1px solid rgba(0,245,255,.25);padding:6px 16px;font-family:'Share Tech Mono',monospace;font-size:14px;">f<sub>c</sub> = 101.3 MHz</div>
+      <div style="background:rgba(170,255,0,.1);border:1px solid rgba(170,255,0,.25);padding:6px 16px;font-family:'Share Tech Mono',monospace;font-size:14px;color:var(--lime);">f<sub>m</sub> = 5 kHz</div>
+      <div style="background:rgba(255,107,0,.1);border:1px solid rgba(255,107,0,.25);padding:6px 16px;font-family:'Share Tech Mono',monospace;font-size:14px;color:var(--orange);">k<sub>f</sub> = 25 kHz/V</div>
+      <div style="background:rgba(157,0,255,.1);border:1px solid rgba(157,0,255,.25);padding:6px 16px;font-family:'Share Tech Mono',monospace;font-size:14px;color:var(--purple);">A<sub>m</sub> = 3 V</div>
+    </div>
+    <p style="font-size:13px;color:rgba(232,244,255,.7);margin-top:8px;">Encontrar: (a) Δf &nbsp;·&nbsp; (b) β &nbsp;·&nbsp; (c) BW &nbsp;·&nbsp; (d) Rango de frecuencias en el espectro</p>
+  </div>
+
+  <!-- Pasos -->
+  <div style="display:flex;flex-direction:column;gap:10px;max-width:940px;width:100%;">
+
+    <!-- PASO A -->
+    <div style="display:grid;grid-template-columns:56px 1fr 1fr;gap:0;border:1px solid rgba(255,107,0,.3);background:rgba(255,107,0,.05);overflow:hidden;">
+      <div style="background:rgba(255,107,0,.2);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px 6px;border-right:1px solid rgba(255,107,0,.3);">
+        <div style="font-family:'Orbitron',sans-serif;font-size:18px;font-weight:900;color:var(--orange);">a</div>
+        <div style="font-size:10px;color:var(--muted);margin-top:4px;text-align:center;">Δf</div>
+      </div>
+      <div style="padding:12px 16px;border-right:1px solid rgba(255,107,0,.2);">
+        <div style="font-size:11px;color:var(--muted);font-family:'Orbitron',sans-serif;letter-spacing:1px;margin-bottom:6px;">FÓRMULA → SUSTITUCIÓN → RESULTADO</div>
+        <div style="font-family:'Share Tech Mono',monospace;font-size:14px;line-height:2;">
+          Δf = k<sub>f</sub> · A<sub>m</sub><br>
+          Δf = <span style="color:var(--orange);">25 kHz/V</span> × <span style="color:var(--purple);">3 V</span><br>
+          <span style="color:var(--orange);font-size:18px;font-weight:700;">Δf = 75 kHz</span>
+        </div>
+      </div>
+      <div style="padding:12px 16px;background:rgba(255,107,0,.04);">
+        <div style="font-size:11px;color:var(--muted);font-family:'Orbitron',sans-serif;letter-spacing:1px;margin-bottom:6px;">¿QUÉ SIGNIFICA?</div>
+        <p style="font-size:13px;line-height:1.7;">La portadora (101.3 MHz) se <strong>aleja hasta 75 kHz</strong> hacia arriba y hacia abajo cada vez que el audio está en su punto máximo. En silencio, no se mueve.</p>
+      </div>
+    </div>
+
+    <!-- PASO B -->
+    <div style="display:grid;grid-template-columns:56px 1fr 1fr;gap:0;border:1px solid rgba(157,0,255,.3);background:rgba(157,0,255,.05);overflow:hidden;">
+      <div style="background:rgba(157,0,255,.2);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px 6px;border-right:1px solid rgba(157,0,255,.3);">
+        <div style="font-family:'Orbitron',sans-serif;font-size:18px;font-weight:900;color:var(--purple);">b</div>
+        <div style="font-size:10px;color:var(--muted);margin-top:4px;text-align:center;">β</div>
+      </div>
+      <div style="padding:12px 16px;border-right:1px solid rgba(157,0,255,.2);">
+        <div style="font-size:11px;color:var(--muted);font-family:'Orbitron',sans-serif;letter-spacing:1px;margin-bottom:6px;">FÓRMULA → SUSTITUCIÓN → RESULTADO</div>
+        <div style="font-family:'Share Tech Mono',monospace;font-size:14px;line-height:2;">
+          β = Δf / f<sub>m</sub><br>
+          β = <span style="color:var(--orange);">75 kHz</span> / <span style="color:var(--lime);">5 kHz</span><br>
+          <span style="color:var(--purple);font-size:18px;font-weight:700;">β = 15</span>
+        </div>
+      </div>
+      <div style="padding:12px 16px;background:rgba(157,0,255,.04);">
+        <div style="font-size:11px;color:var(--muted);font-family:'Orbitron',sans-serif;letter-spacing:1px;margin-bottom:6px;">¿QUÉ SIGNIFICA?</div>
+        <p style="font-size:13px;line-height:1.7;">β = 15 es <strong>FM de banda muy ancha</strong>. La desviación es 15 veces mayor que la frecuencia del audio. Más β = más calidad, pero más espacio en el espectro.</p>
+      </div>
+    </div>
+
+    <!-- PASO C -->
+    <div style="display:grid;grid-template-columns:56px 1fr 1fr;gap:0;border:1px solid rgba(170,255,0,.3);background:rgba(170,255,0,.04);overflow:hidden;">
+      <div style="background:rgba(170,255,0,.15);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px 6px;border-right:1px solid rgba(170,255,0,.3);">
+        <div style="font-family:'Orbitron',sans-serif;font-size:18px;font-weight:900;color:var(--lime);">c</div>
+        <div style="font-size:10px;color:var(--muted);margin-top:4px;text-align:center;">BW</div>
+      </div>
+      <div style="padding:12px 16px;border-right:1px solid rgba(170,255,0,.15);">
+        <div style="font-size:11px;color:var(--muted);font-family:'Orbitron',sans-serif;letter-spacing:1px;margin-bottom:6px;">FÓRMULA → SUSTITUCIÓN → RESULTADO</div>
+        <div style="font-family:'Share Tech Mono',monospace;font-size:14px;line-height:2;">
+          BW = 2 · (Δf + f<sub>m</sub>)<br>
+          BW = 2 · (<span style="color:var(--orange);">75</span> + <span style="color:var(--lime);">5</span>) kHz<br>
+          BW = 2 · 80 kHz<br>
+          <span style="color:var(--lime);font-size:18px;font-weight:700;">BW = 160 kHz</span>
+        </div>
+      </div>
+      <div style="padding:12px 16px;background:rgba(170,255,0,.02);">
+        <div style="font-size:11px;color:var(--muted);font-family:'Orbitron',sans-serif;letter-spacing:1px;margin-bottom:6px;">¿QUÉ SIGNIFICA?</div>
+        <p style="font-size:13px;line-height:1.7;">La señal ocupa <strong>160 kHz</strong> en el espectro. Es menor que el canal estándar de 200 kHz ✅ — así que <strong>no interfiere</strong> con emisoras vecinas.</p>
+      </div>
+    </div>
+
+    <!-- PASO D -->
+    <div style="display:grid;grid-template-columns:56px 1fr 1fr;gap:0;border:1px solid rgba(0,245,255,.3);background:rgba(0,245,255,.04);overflow:hidden;">
+      <div style="background:rgba(0,245,255,.12);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px 6px;border-right:1px solid rgba(0,245,255,.3);">
+        <div style="font-family:'Orbitron',sans-serif;font-size:18px;font-weight:900;color:var(--cyan);">d</div>
+        <div style="font-size:10px;color:var(--muted);margin-top:4px;text-align:center;">Rango</div>
+      </div>
+      <div style="padding:12px 16px;border-right:1px solid rgba(0,245,255,.15);">
+        <div style="font-size:11px;color:var(--muted);font-family:'Orbitron',sans-serif;letter-spacing:1px;margin-bottom:6px;">FÓRMULA → SUSTITUCIÓN → RESULTADO</div>
+        <div style="font-family:'Share Tech Mono',monospace;font-size:13px;line-height:2;">
+          f<sub>mín</sub> = f<sub>c</sub> − BW/2 = 101.3 − 0.08<br>
+          <span style="color:var(--cyan);font-weight:700;">f<sub>mín</sub> = 101.220 MHz</span><br>
+          f<sub>máx</sub> = f<sub>c</sub> + BW/2 = 101.3 + 0.08<br>
+          <span style="color:var(--cyan);font-weight:700;">f<sub>máx</sub> = 101.380 MHz</span>
+        </div>
+      </div>
+      <div style="padding:12px 16px;background:rgba(0,245,255,.02);">
+        <div style="font-size:11px;color:var(--muted);font-family:'Orbitron',sans-serif;letter-spacing:1px;margin-bottom:6px;">¿QUÉ SIGNIFICA?</div>
+        <p style="font-size:13px;line-height:1.7;">En el dial de la radio, esta señal ocupa desde <strong>101.22 hasta 101.38 MHz</strong>. BW/2 = 80 kHz = 0.08 MHz. Una emisora en 101.5 MHz ya está a salvo — hay suficiente separación.</p>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══ SLIDE 18 — EJERCICIO PARA ESTUDIANTES: SOLO ENUNCIADO ══ -->
+<div class="slide" id="slide-18">
+  <div class="slide-badge">18 / 29</div>
+  <div class="section-tag">✏️ Tu turno — resuélvelo tú</div>
+  <div class="slide-title md" style="color:var(--white)">Ejercicio de <span class="glow-pink">práctica</span> — ¿puedes resolverlo?</div>
+  <div class="divider"></div>
+  <div style="background:rgba(255,0,110,.06);border:1px solid rgba(255,0,110,.3);padding:12px 22px;max-width:900px;width:100%;margin-bottom:16px;text-align:center;">
+    <p style="font-size:14px;color:rgba(232,244,255,.8);">Antes de ver la solución — <strong style="color:var(--pink);">intenta resolverlo tú solo</strong>. Usa las fórmulas de referencia al pie. En la siguiente diapositiva está la solución completa. 💪</p>
+  </div>
+  <div style="background:linear-gradient(135deg,rgba(255,215,0,.07),rgba(255,107,0,.05));border:2px solid rgba(255,215,0,.35);padding:26px 32px;max-width:900px;width:100%;">
+    <div style="font-family:'Orbitron',sans-serif;font-size:11px;letter-spacing:2px;color:var(--gold);margin-bottom:14px;">📋 ENUNCIADO</div>
+    <p style="font-size:16px;line-height:2.0;">Un sistema de comunicaciones FM tiene una <strong>frecuencia portadora f<sub>c</sub> = 150 MHz</strong>. La señal de audio que se modula es una sinusoide de <strong>frecuencia f<sub>m</sub> = 8 kHz</strong> y amplitud <strong>A<sub>m</sub> = 4 V</strong>. La sensibilidad del modulador es <strong>k<sub>f</sub> = 20 kHz/V</strong>.</p>
+    <div style="margin-top:20px;padding-top:16px;border-top:1px solid rgba(255,215,0,.2);">
+      <p style="font-family:'Orbitron',sans-serif;font-size:11px;letter-spacing:1px;color:var(--gold);margin-bottom:12px;">CALCULAR:</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div style="display:flex;align-items:center;gap:12px;background:rgba(255,107,0,.1);border:1px solid rgba(255,107,0,.3);padding:12px 16px;">
+          <span style="font-family:'Orbitron',sans-serif;font-size:20px;font-weight:900;color:var(--orange);">a</span>
+          <span style="font-size:14px;">Desviación de frecuencia <strong>Δf</strong></span>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;background:rgba(157,0,255,.1);border:1px solid rgba(157,0,255,.3);padding:12px 16px;">
+          <span style="font-family:'Orbitron',sans-serif;font-size:20px;font-weight:900;color:var(--purple);">b</span>
+          <span style="font-size:14px;">Índice de modulación <strong>β</strong></span>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;background:rgba(170,255,0,.08);border:1px solid rgba(170,255,0,.3);padding:12px 16px;">
+          <span style="font-family:'Orbitron',sans-serif;font-size:20px;font-weight:900;color:var(--lime);">c</span>
+          <span style="font-size:14px;">Ancho de banda <strong>BW</strong> (Regla de Carson)</span>
+        </div>
+        
+      </div>
+    </div>
+  </div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;max-width:900px;width:100%;margin-top:14px;">
+    <div style="background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.08);padding:7px 16px;font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--muted);">Δf = k<sub>f</sub> · A<sub>m</sub></div>
+    <div style="background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.08);padding:7px 16px;font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--muted);">β = Δf / f<sub>m</sub></div>
+    <div style="background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.08);padding:7px 16px;font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--muted);">BW = 2·(Δf + f<sub>m</sub>)</div>
+    <div style="background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.08);padding:7px 16px;font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--muted);">f<sub>min/max</sub> = f<sub>c</sub> ∓/± BW/2</div>
+  </div>
+</div>
+
+<!-- ══ SLIDE 19 — SOLUCIÓN DEL EJERCICIO ══ -->
+<div class="slide" id="slide-19">
+  <div class="slide-badge">19 / 29</div>
+  <div class="section-tag">✅ Solución completa</div>
+  <div class="slide-title md" style="color:var(--white)">Solución — <span class="glow-lime">paso a paso</span></div>
+  <div class="divider"></div>
+  <div style="background:rgba(255,215,0,.05);border:1px solid rgba(255,215,0,.25);padding:10px 20px;max-width:940px;width:100%;margin-bottom:12px;">
+    <div style="font-family:'Orbitron',sans-serif;font-size:10px;letter-spacing:2px;color:var(--gold);margin-bottom:7px;">🔢 DATOS</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <div style="background:rgba(0,245,255,.1);border:1px solid rgba(0,245,255,.25);padding:5px 14px;font-family:'Share Tech Mono',monospace;font-size:13px;">f<sub>c</sub> = 150 MHz</div>
+      <div style="background:rgba(170,255,0,.1);border:1px solid rgba(170,255,0,.25);padding:5px 14px;font-family:'Share Tech Mono',monospace;font-size:13px;color:var(--lime);">f<sub>m</sub> = 8 kHz</div>
+      <div style="background:rgba(255,107,0,.1);border:1px solid rgba(255,107,0,.25);padding:5px 14px;font-family:'Share Tech Mono',monospace;font-size:13px;color:var(--orange);">k<sub>f</sub> = 20 kHz/V</div>
+      <div style="background:rgba(157,0,255,.1);border:1px solid rgba(157,0,255,.25);padding:5px 14px;font-family:'Share Tech Mono',monospace;font-size:13px;color:var(--purple);">A<sub>m</sub> = 4 V</div>
+    </div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:8px;max-width:940px;width:100%;">
+    <!-- PASO A -->
+    <div style="display:grid;grid-template-columns:56px 1fr 1fr;gap:0;border:1px solid rgba(255,107,0,.3);background:rgba(255,107,0,.05);overflow:hidden;">
+      <div style="background:rgba(255,107,0,.2);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 6px;border-right:1px solid rgba(255,107,0,.3);">
+        <div style="font-family:'Orbitron',sans-serif;font-size:18px;font-weight:900;color:var(--orange);">a</div>
+        <div style="font-size:10px;color:var(--muted);margin-top:4px;text-align:center;">Δf</div>
+      </div>
+      <div style="padding:10px 16px;border-right:1px solid rgba(255,107,0,.2);">
+        <div style="font-size:10px;color:var(--muted);font-family:'Orbitron',sans-serif;letter-spacing:1px;margin-bottom:5px;">FÓRMULA → SUSTITUCIÓN → RESULTADO</div>
+        <div style="font-family:'Share Tech Mono',monospace;font-size:13px;line-height:2.0;">Δf = k<sub>f</sub> · A<sub>m</sub><br>Δf = <span style="color:var(--orange);">20 kHz/V</span> × <span style="color:var(--purple);">4 V</span><br><span style="color:var(--orange);font-size:17px;font-weight:700;">Δf = 80 kHz</span></div>
+      </div>
+      <div style="padding:10px 16px;">
+        <div style="font-size:10px;color:var(--muted);font-family:'Orbitron',sans-serif;letter-spacing:1px;margin-bottom:5px;">¿QUÉ SIGNIFICA?</div>
+        <p style="font-size:13px;line-height:1.65;">La portadora se aleja <strong>80 kHz</strong> del centro cuando el audio está al máximo. Algo mayor al estándar comercial (75 kHz).</p>
+      </div>
+    </div>
+    <!-- PASO B -->
+    <div style="display:grid;grid-template-columns:56px 1fr 1fr;gap:0;border:1px solid rgba(157,0,255,.3);background:rgba(157,0,255,.05);overflow:hidden;">
+      <div style="background:rgba(157,0,255,.2);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 6px;border-right:1px solid rgba(157,0,255,.3);">
+        <div style="font-family:'Orbitron',sans-serif;font-size:18px;font-weight:900;color:var(--purple);">b</div>
+        <div style="font-size:10px;color:var(--muted);margin-top:4px;text-align:center;">β</div>
+      </div>
+      <div style="padding:10px 16px;border-right:1px solid rgba(157,0,255,.2);">
+        <div style="font-size:10px;color:var(--muted);font-family:'Orbitron',sans-serif;letter-spacing:1px;margin-bottom:5px;">FÓRMULA → SUSTITUCIÓN → RESULTADO</div>
+        <div style="font-family:'Share Tech Mono',monospace;font-size:13px;line-height:2.0;">β = Δf / f<sub>m</sub><br>β = <span style="color:var(--orange);">80 kHz</span> / <span style="color:var(--lime);">8 kHz</span><br><span style="color:var(--purple);font-size:17px;font-weight:700;">β = 10</span></div>
+      </div>
+      <div style="padding:10px 16px;">
+        <div style="font-size:10px;color:var(--muted);font-family:'Orbitron',sans-serif;letter-spacing:1px;margin-bottom:5px;">¿QUÉ SIGNIFICA?</div>
+        <p style="font-size:13px;line-height:1.65;"><strong>FM de banda ancha.</strong> La desviación es 10 veces mayor que la frecuencia del audio. Excelente calidad de sonido.</p>
+      </div>
+    </div>
+    <!-- PASO C -->
+    <div style="display:grid;grid-template-columns:56px 1fr 1fr;gap:0;border:1px solid rgba(170,255,0,.3);background:rgba(170,255,0,.04);overflow:hidden;">
+      <div style="background:rgba(170,255,0,.15);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 6px;border-right:1px solid rgba(170,255,0,.3);">
+        <div style="font-family:'Orbitron',sans-serif;font-size:18px;font-weight:900;color:var(--lime);">c</div>
+        <div style="font-size:10px;color:var(--muted);margin-top:4px;text-align:center;">BW</div>
+      </div>
+      <div style="padding:10px 16px;border-right:1px solid rgba(170,255,0,.15);">
+        <div style="font-size:10px;color:var(--muted);font-family:'Orbitron',sans-serif;letter-spacing:1px;margin-bottom:5px;">FÓRMULA → SUSTITUCIÓN → RESULTADO</div>
+        <div style="font-family:'Share Tech Mono',monospace;font-size:13px;line-height:2.0;">BW = 2·(Δf + f<sub>m</sub>)<br>BW = 2·(<span style="color:var(--orange);">80</span> + <span style="color:var(--lime);">8</span>) kHz = 2·88<br><span style="color:var(--lime);font-size:17px;font-weight:700;">BW = 176 kHz</span></div>
+      </div>
+      <div style="padding:10px 16px;">
+        <div style="font-size:10px;color:var(--muted);font-family:'Orbitron',sans-serif;letter-spacing:1px;margin-bottom:5px;">¿QUÉ SIGNIFICA?</div>
+        <p style="font-size:13px;line-height:1.65;">Ocupa <strong>176 kHz</strong> en el espectro. Cabe en un canal estándar de 200 kHz ✅ — con 24 kHz de margen de guarda.</p>
+      </div>
+    </div>
+    <!-- PASO D -->
+    <div style="display:grid;grid-template-columns:56px 1fr 1fr;gap:0;border:1px solid rgba(0,245,255,.3);background:rgba(0,245,255,.04);overflow:hidden;">
+      <div style="background:rgba(0,245,255,.12);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 6px;border-right:1px solid rgba(0,245,255,.3);">
+        <div style="font-family:'Orbitron',sans-serif;font-size:18px;font-weight:900;color:var(--cyan);">d</div>
+        <div style="font-size:10px;color:var(--muted);margin-top:4px;text-align:center;">Rango</div>
+      </div>
+      
+     
+    </div>
+  </div>
+</div>
+
+<!-- ══ SLIDE 20 — ESPECTRO FM ══ -->
+<div class="slide" id="slide-20">
+  <div class="slide-badge">20 / 29</div>
+  <div class="section-tag">📊 Espectro FM — explicado fácil</div>
+  <div class="slide-title md" style="color:var(--white)">¿Qué ves cuando miras el <span class="glow-cyan">espectro FM</span>?</div>
+  <div class="divider"></div>
+
+  <!-- Analogía ANTES del gráfico -->
+  <div class="analogy" style="max-width:860px;margin-bottom:10px;">
+    <div class="analogy-title">🪨 ANALOGÍA — PIEDRA EN UN ESTANQUE</div>
+    <p>Cuando tiras una piedra al agua, no sale solo una ola — salen <strong>muchas olas concéntricas</strong> a cada lado. Lo mismo pasa en FM: la señal de audio "golpea" la portadora y genera <strong>ondas extras a ambos lados</strong> en el espectro. Esas ondas extras son las <em>bandas laterales</em>.</p>
+  </div>
+
+  <canvas id="c-spectrum" width="820" height="195" style="max-width:100%;margin:2px 0;"></canvas>
+
+  <!-- Leyenda súper simple -->
+  <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:880px;width:100%;margin:8px 0;">
+    <div style="display:flex;align-items:center;gap:7px;background:rgba(0,0,0,.35);padding:6px 14px;border-left:3px solid #aaff00;">
+      <div style="width:12px;height:12px;background:#aaff00;border-radius:2px;box-shadow:0 0 8px #aaff00;"></div>
+      <span style="font-size:13px;color:#aaff00;font-weight:600;">La emisora</span>
+      <span style="font-size:12px;color:#5a7a9a;">→ es el número que sintonizas en tu radio (ej. 98.5 MHz)</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:7px;background:rgba(0,0,0,.35);padding:6px 14px;border-left:3px solid #00f5ff;">
+      <div style="width:12px;height:12px;background:#00f5ff;border-radius:2px;box-shadow:0 0 8px #00f5ff;"></div>
+      <span style="font-size:13px;color:#00f5ff;font-weight:600;">1er par de olas</span>
+      <span style="font-size:12px;color:#5a7a9a;">→ las más cercanas a la emisora, llevan más info del audio</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:7px;background:rgba(0,0,0,.35);padding:6px 14px;border-left:3px solid #9d00ff;">
+      <div style="width:12px;height:12px;background:#9d00ff;border-radius:2px;box-shadow:0 0 8px #9d00ff;"></div>
+      <span style="font-size:13px;color:#9d00ff;font-weight:600;">2do par de olas</span>
+      <span style="font-size:12px;color:#5a7a9a;">→ un poco más lejos, menos energía</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:7px;background:rgba(0,0,0,.35);padding:6px 14px;border-left:3px solid #ff6b00;">
+      <div style="width:12px;height:12px;background:#ff6b00;border-radius:2px;box-shadow:0 0 8px #ff6b00;"></div>
+      <span style="font-size:13px;color:#ff6b00;font-weight:600;">3er par en adelante</span>
+      <span style="font-size:12px;color:#5a7a9a;">→ cada vez más lejos y más débiles</span>
+    </div>
+  </div>
+
+  <!-- Explicación en lenguaje simple -->
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:880px;width:100%;">
+    <div class="card card-accent">
+      <h3 style="color:var(--cyan)">📏 Altura de la barra = energía</h3>
+      <p>Una barra <strong>alta</strong> = mucha energía en esa frecuencia.<br>Una barra <strong>baja</strong> = poca energía.<br><br>El audio de la emisora está "repartido" entre todas esas barras — no solo en la central.</p>
+    </div>
+    <div class="card card-lime">
+      <h3 style="color:var(--lime)">↔️ Ancho total = lo que ocupa en el dial</h3>
+      <p>Todas esas barras juntas forman el <strong>ancho de banda</strong>. Es el "espacio" que la emisora ocupa en el espectro.<br><br>Por eso entre 98.5 FM y 98.7 FM hay 200 kHz de separación — para que no se pisen.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SLIDE 21 — AM vs FM ══ -->
+<div class="slide" id="slide-21">
+  <div class="slide-badge">21 / 29</div>
+  <div class="section-tag">⚔️ Comparativa</div>
+  <div class="slide-title lg" style="color:var(--white)"><span class="glow-orange">AM</span> vs <span class="glow-cyan">FM</span></div>
+  <div class="divider"></div>
+  <table class="cmp-table">
+    <thead><tr><th>Característica</th><th class="th-am">📻 AM</th><th class="th-fm">📡 FM</th></tr></thead>
+    <tbody>
+      <tr><td>Parámetro modificado</td><td>Amplitud</td><td>Frecuencia</td></tr>
+      <tr><td>Rango de frecuencias</td><td>530 – 1700 kHz</td><td>88 – 108 MHz</td></tr>
+      <tr><td>Ancho de banda</td><td>~10 kHz/canal</td><td>~200 kHz/canal</td></tr>
+      <tr><td>Calidad de audio</td><td>⭐⭐ Baja</td><td>⭐⭐⭐⭐⭐ Alta</td></tr>
+      <tr><td>Resistencia al ruido</td><td>❌ Baja</td><td>✅ Alta</td></tr>
+      <tr><td>Alcance</td><td>✅ Muy largo (incluye noche)</td><td>❌ ~80 km (línea de visión)</td></tr>
+      <tr><td>Costo del receptor</td><td>Más barato</td><td>Más caro</td></tr>
+    </tbody>
+  </table>
+  <div class="analogy" style="max-width:820px;margin-top:10px;">
+    <div class="analogy-title">🏆 ¿POR QUÉ FM SUENA MEJOR?</div>
+    <p>El ruido eléctrico afecta principalmente la <strong>amplitud</strong>. FM lleva la info en la <em>frecuencia</em> → el ruido <strong>no la toca</strong>. Por eso un radio FM en zona rural sigue sonando limpio.</p>
+  </div>
+</div>
+
+<!-- ══ SLIDE 20 — PROCESO TRANSMISIÓN ══ -->
+<div class="slide" id="slide-22">
+  <div class="slide-badge">22 / 29</div>
+  <div class="section-tag">🔄 Proceso completo</div>
+  <div class="slide-title md" style="color:var(--white)">Transmisión FM — <span class="glow-cyan">paso a paso</span></div>
+  <div class="divider"></div>
+  <div class="timeline">
+    <div class="tl-item"><div class="tl-dot">1</div><div class="tl-label">🎙️<br>Micrófono<br>captura audio</div></div>
+    <div class="tl-item"><div class="tl-dot">2</div><div class="tl-label">⚡<br>Audio →<br>voltaje eléctrico</div></div>
+    <div class="tl-item"><div class="tl-dot">3</div><div class="tl-label">📡<br>VCO varía<br>frecuencia</div></div>
+    <div class="tl-item"><div class="tl-dot">4</div><div class="tl-label">🔊<br>Amplificador<br>de potencia</div></div>
+    <div class="tl-item"><div class="tl-dot">5</div><div class="tl-label">📶<br>Antena<br>emisora</div></div>
+    <div class="tl-item"><div class="tl-dot">6</div><div class="tl-label">🌍<br>Propagación<br>por el aire</div></div>
+    <div class="tl-item"><div class="tl-dot">7</div><div class="tl-label">📻<br>Tu radio<br>demodula</div></div>
+  </div>
+  <div class="card-grid col2" style="max-width:900px;margin-top:10px;">
+    <div class="card card-accent">
+      <h3 style="color:var(--cyan)">En el transmisor</h3>
+      <ul>
+        <li>VCO (Voltage Controlled Oscillator): oscilador cuya frecuencia es controlada por voltaje</li>
+        <li>Más voltaje de audio → más frecuencia</li>
+        <li>Amplificador de RF lleva la señal a cientos de vatios</li>
+      </ul>
+    </div>
+    <div class="card card-lime">
+      <h3 style="color:var(--lime)">En el receptor</h3>
+      <ul>
+        <li>Antena capta la señal FM débil (µV)</li>
+        <li>Sintonizador selecciona la emisora</li>
+        <li>Discriminador FM extrae la variación de frecuencia</li>
+        <li>Altavoz reproduce el sonido original</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SLIDE 21 — FM EN EL MUNDO REAL ══ -->
+<div class="slide" id="slide-23">
+  <div class="slide-badge">23 / 29</div>
+  <div class="section-tag">🌍 Mundo real</div>
+  <div class="slide-title lg" style="color:var(--white)">FM en el <span class="glow-lime">mundo real</span></div>
+  <div class="divider"></div>
+  <div class="card-grid col3" style="max-width:960px;">
+    <div class="card card-lime">
+      <h3 style="color:var(--lime)">📻 Radio FM Comercial</h3>
+      <ul>
+        <li>Banda: 88 – 108 MHz</li>
+        <li>Δf = ±75 kHz</li>
+        <li>Audio estéreo</li>
+        <li>Alcance: ~80 km</li>
+        <li>ARCOTEL regula en Ecuador</li>
+      </ul>
+    </div>
+    <div class="card card-accent">
+      <h3 style="color:var(--cyan)">🚨 Comunicaciones</h3>
+      <ul>
+        <li>Policía, bomberos, ambulancias</li>
+        <li>VHF/UHF (136–174 MHz)</li>
+        <li>FM banda estrecha (Δf = ±2.5 kHz)</li>
+        <li>Control de tráfico aéreo</li>
+      </ul>
+    </div>
+    <div class="card card-orange">
+      <h3 style="color:var(--orange)">🛰️ Otros usos FM</h3>
+      <ul>
+        <li>Telemetría en cohetes y satélites</li>
+        <li>Transmisores FM de auto</li>
+        <li>RDS — datos en radio FM</li>
+        <li>Baby monitors</li>
+        <li>Señal de video analógico</li>
+      </ul>
+    </div>
+  </div>
+  <div class="analogy" style="max-width:960px;margin-top:12px;">
+    <div class="analogy-title">🇪🇨 EN ECUADOR</div>
+    <p>La ARCOTEL asigna frecuencias FM en la banda 88–108 MHz con separación de 200 kHz entre canales. En Quito existen decenas de emisoras FM, cada una con su frecuencia específica asignada por el estado.</p>
+  </div>
+</div>
+
+<!-- ══ SLIDE 22 — VENTAJAS Y DESVENTAJAS ══ -->
+<div class="slide" id="slide-24">
+  <div class="slide-badge">24 / 29</div>
+  <div class="section-tag">⚖️ Análisis</div>
+  <div class="slide-title lg" style="color:var(--white)">Ventajas y <span class="glow-pink">Desventajas</span> de FM</div>
+  <div class="divider"></div>
+  <div class="card-grid col2" style="max-width:920px;">
+    <div class="card card-lime" style="padding:22px;">
+      <h3 style="color:var(--lime);margin-bottom:12px;">✅ VENTAJAS</h3>
+      <ul style="line-height:1.95;">
+        <li>🔇 <strong>Mejor resistencia al ruido</strong></li>
+        <li>🎵 <strong>Alta calidad de audio</strong></li>
+        <li>🔋 <strong>Amplitud constante</strong> → mayor eficiencia del amplificador</li>
+        <li>🎧 <strong>Compatible con estéreo</strong></li>
+        <li>📡 <strong>Propagación más predecible</strong></li>
+      </ul>
+    </div>
+    <div class="card card-pink" style="padding:22px;">
+      <h3 style="color:var(--pink);margin-bottom:12px;">❌ DESVENTAJAS</h3>
+      <ul style="line-height:1.95;">
+        <li>📏 <strong>Alcance limitado</strong> — solo línea de visión</li>
+        <li>📶 <strong>Mayor ancho de banda</strong> — 200 kHz vs 10 kHz de AM</li>
+        <li>🔧 <strong>Circuitos más complejos</strong></li>
+        <li>🏔️ <strong>Terreno afecta cobertura</strong></li>
+        <li>⚡ <strong>Efecto de captura</strong> — la señal más fuerte domina</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SLIDE 23 — FÓRMULAS ══ -->
+<div class="slide" id="slide-25">
+  <div class="slide-badge">25 / 29</div>
+  <div class="section-tag">📐 Cheat Sheet</div>
+  <div class="slide-title lg" style="color:var(--white)">Fórmulas <span class="glow-cyan">esenciales</span></div>
+  <div class="divider"></div>
+  <div class="card-grid col2" style="max-width:880px;">
+    <div class="formula-box" style="margin:0;"><div class="formula" style="font-size:17px;">f<sub>i</sub>(t) = f<sub>c</sub> + k<sub>f</sub> · m(t)</div><div class="label">Frecuencia instantánea</div></div>
+    <div class="formula-box" style="margin:0;border-color:var(--orange);"><div class="formula" style="font-size:17px;color:var(--orange);">Δf = k<sub>f</sub> · A<sub>m</sub></div><div class="label">Desviación máxima de frecuencia</div></div>
+    <div class="formula-box" style="margin:0;border-color:var(--purple);"><div class="formula" style="font-size:17px;color:var(--purple);">β = Δf / f<sub>m</sub></div><div class="label">Índice de modulación FM</div></div>
+    <div class="formula-box" style="margin:0;border-color:var(--lime);"><div class="formula" style="font-size:17px;color:var(--lime);">BW = 2·(Δf + f<sub>m</sub>)</div><div class="label">Regla de Carson — Ancho de banda</div></div>
+  </div>
+  <div class="card" style="max-width:880px;width:100%;margin-top:14px;border-color:rgba(0,245,255,.2);">
+    <h3 style="color:var(--cyan);margin-bottom:10px;">Valores estándar — Radio FM Comercial</h3>
+    <div style="display:flex;gap:32px;flex-wrap:wrap;font-family:'Share Tech Mono',monospace;font-size:13px;">
+      <div>f<sub>c</sub> = 88–108 MHz</div><div>Δf = ±75 kHz</div><div>f<sub>m_max</sub> = 15 kHz</div><div>β = 5</div><div>BW ≈ 180 kHz</div><div>Canal = 200 kHz</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SLIDE 24 — RESUMEN ══ -->
+<div class="slide" id="slide-26">
+  <div class="slide-badge">26 / 29</div>
+  <div class="section-tag">📋 Resumen</div>
+  <div class="slide-title lg" style="color:var(--white)">Lo que aprendimos hoy</div>
+  <div class="divider"></div>
+  <ul class="step-list">
+    <li><div class="step-num">1</div><div>Una <strong class="highlight">señal</strong> tiene 3 parámetros: amplitud, frecuencia y fase. En FM variamos la <strong>frecuencia</strong>.</div></li>
+    <li><div class="step-num">2</div><div><strong class="highlight">Edwin Armstrong</strong> inventó FM en 1933 desafiando a toda la industria. Murió sin ver el reconocimiento, pero su legado es global.</div></li>
+    <li><div class="step-num">3</div><div>La <strong class="hl-orange">desviación Δf = k<sub>f</sub> · A<sub>m</sub></strong> — el audio fuerte desvía más la frecuencia. En silencio, no hay desviación.</div></li>
+    <li><div class="step-num">4</div><div>El <strong class="hl-purple">índice β = Δf / f<sub>m</sub></strong> — define si es FM banda estrecha (&lt;1) o ancha (&gt;1).</div></li>
+    <li><div class="step-num">5</div><div>La <strong class="hl-lime">Regla de Carson BW = 2(Δf + f<sub>m</sub>)</strong> estima el 98% de la potencia de la señal FM.</div></li>
+    <li><div class="step-num">6</div><div>FM es superior a AM en <strong>calidad y resistencia al ruido</strong>, pero tiene menor alcance y más ancho de banda.</div></li>
+  </ul>
+</div>
+
+<!-- ══ SLIDE 25 — QUIZ ══ -->
+<div class="slide" id="slide-27">
+  <div class="slide-badge">27 / 29</div>
+  <div class="section-tag">🧠 Quiz — 15 preguntas</div>
+  <div class="slide-title md" style="color:var(--white)">¿Qué aprendiste? — <span class="glow-cyan">Quiz</span></div>
+  <div class="divider"></div>
+  <div id="quiz-container" style="display:flex;flex-direction:column;align-items:center;width:100%;max-width:800px;">
+    <div style="display:flex;gap:20px;align-items:center;margin-bottom:10px;">
+      <div id="quiz-q-num" class="quiz-score">Pregunta 1 de 15</div>
+      <div id="quiz-progress-mini" style="width:200px;height:4px;background:rgba(255,255,255,.1);border-radius:2px;"><div id="quiz-pb" style="height:100%;background:var(--cyan);border-radius:2px;width:0%;transition:width .3s;"></div></div>
+    </div>
+    <div id="quiz-q-text" class="quiz-q"></div>
+    <div id="quiz-opts" class="quiz-opts"></div>
+    <div id="quiz-feedback" class="quiz-feedback"></div>
+    <div style="margin-top:12px;">
+      <button class="nav-btn" id="quiz-next" style="display:none;">Siguiente →</button>
+    </div>
+    <div id="quiz-final" style="display:none;text-align:center;">
+      <div class="slide-title md" id="quiz-score-text" style="color:var(--lime);margin-bottom:12px;"></div>
+      <div id="quiz-stars" style="font-size:36px;margin-bottom:10px;"></div>
+      <p style="font-size:15px;" id="quiz-msg"></p>
+      <button class="nav-btn" onclick="resetQuiz()" style="margin-top:14px;">🔄 Repetir Quiz</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SLIDE 26 — HERRAMIENTAS ══ -->
+<div class="slide" id="slide-28">
+  <div class="slide-badge">28 / 31</div>
+  <div class="section-tag">📡 WebSDR — Radio por Internet</div>
+  <div class="slide-title md" style="color:var(--white)">¿Qué es <span class="glow-cyan">WebSDR</span>?</div>
+  <div class="divider"></div>
+
+  <!-- Definición principal -->
+  <div style="background:linear-gradient(135deg,rgba(0,245,255,.08),rgba(157,0,255,.06));border:1px solid rgba(0,245,255,.3);padding:16px 24px;max-width:940px;width:100%;margin-bottom:14px;">
+    <div style="font-family:'Orbitron',sans-serif;font-size:10px;letter-spacing:2px;color:var(--cyan);margin-bottom:8px;">💡 EN UNA LÍNEA</div>
+    <p style="font-size:17px;line-height:1.8;">WebSDR es una <strong style="color:var(--cyan);">radio real, con antena real, en algún lugar del mundo</strong>, que puedes controlar y escuchar desde tu navegador — sin comprar ningún hardware.</p>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:940px;width:100%;margin-bottom:14px;">
+    <!-- Qué es SDR -->
+    <div class="card card-accent">
+      <h3 style="color:var(--cyan);">🔧 Primero: ¿Qué es SDR?</h3>
+      <p style="line-height:1.75;">SDR = <strong>Software Defined Radio</strong>.<br><br>En una radio tradicional, los circuitos electrónicos hacen todo el trabajo de demodulación (convertir la señal FM en audio). En una SDR, ese trabajo lo hace una <strong>computadora con software</strong>. El hardware se simplifica enormemente y la flexibilidad es total — cambiando el software, puedes recibir FM, AM, satélites, aviación, lo que quieras.</p>
+    </div>
+    <!-- Qué es WebSDR -->
+    <div class="card card-purple">
+      <h3 style="color:var(--purple);">🌐 Entonces, ¿qué es WebSDR?</h3>
+      <p style="line-height:1.75;">Alguien en el mundo tiene una SDR conectada a una antena y a internet. Tú te conectas desde el navegador y <strong>controlas esa radio remotamente</strong>. Puedes elegir la frecuencia, el modo (FM, AM, etc.) y escuchar lo que capta la antena allá.<br><br>Creado en 2008 por el ingeniero <strong>Pieter-Tjerk de Boer</strong> en la Universidad de Twente, Holanda. Hoy hay <strong>más de 190 servidores</strong> en todo el mundo.</p>
+    </div>
+  </div>
+
+  <!-- Diagrama de cómo funciona -->
+  <div style="background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.08);padding:14px 20px;max-width:940px;width:100%;">
+    <div style="font-family:'Orbitron',sans-serif;font-size:10px;letter-spacing:2px;color:var(--muted);margin-bottom:10px;">📶 ¿CÓMO LLEGA LA SEÑAL A TU PANTALLA?</div>
+    <div style="display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;font-size:13px;text-align:center;">
+      <div style="background:rgba(0,245,255,.1);border:1px solid rgba(0,245,255,.25);padding:8px 14px;min-width:90px;">
+        <div style="font-size:20px;margin-bottom:4px;">📡</div>
+        <div style="color:var(--cyan);font-weight:600;font-size:12px;">Antena</div>
+        <div style="color:var(--muted);font-size:11px;">capta señales FM reales del aire</div>
+      </div>
+      <div style="color:var(--muted);font-size:18px;">→</div>
+      <div style="background:rgba(157,0,255,.1);border:1px solid rgba(157,0,255,.25);padding:8px 14px;min-width:90px;">
+        <div style="font-size:20px;margin-bottom:4px;">💻</div>
+        <div style="color:var(--purple);font-weight:600;font-size:12px;">SDR Hardware</div>
+        <div style="color:var(--muted);font-size:11px;">convierte RF a digital</div>
+      </div>
+      <div style="color:var(--muted);font-size:18px;">→</div>
+      <div style="background:rgba(170,255,0,.08);border:1px solid rgba(170,255,0,.25);padding:8px 14px;min-width:90px;">
+        <div style="font-size:20px;margin-bottom:4px;">🖥️</div>
+        <div style="color:var(--lime);font-weight:600;font-size:12px;">Servidor</div>
+        <div style="color:var(--muted);font-size:11px;">procesa y transmite por internet</div>
+      </div>
+      <div style="color:var(--muted);font-size:18px;">→</div>
+      <div style="background:rgba(255,107,0,.08);border:1px solid rgba(255,107,0,.25);padding:8px 14px;min-width:90px;">
+        <div style="font-size:20px;margin-bottom:4px;">🌍</div>
+        <div style="color:var(--orange);font-weight:600;font-size:12px;">Internet</div>
+        <div style="color:var(--muted);font-size:11px;">lleva la señal al mundo</div>
+      </div>
+      <div style="color:var(--muted);font-size:18px;">→</div>
+      <div style="background:rgba(255,0,110,.08);border:1px solid rgba(255,0,110,.25);padding:8px 14px;min-width:90px;">
+        <div style="font-size:20px;margin-bottom:4px;">📱</div>
+        <div style="color:var(--pink);font-weight:600;font-size:12px;">Tu navegador</div>
+        <div style="color:var(--muted);font-size:11px;">escuchas y ves el espectro en vivo</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SLIDE 29 — WebSDR: EN CLASE ══ -->
+<div class="slide" id="slide-29">
+  <div class="slide-badge">29 / 31</div>
+  <div class="section-tag">🎯 WebSDR — Lo que vas a ver en clase</div>
+  <div class="slide-title md" style="color:var(--white)">WebSDR — <span class="glow-lime">conectando la teoría con la realidad</span></div>
+  <div class="divider"></div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:940px;width:100%;margin-bottom:12px;">
+    <!-- Qué ves en pantalla -->
+    <div class="card card-lime">
+      <h3 style="color:var(--lime);">🖥️ ¿Qué ves en la pantalla?</h3>
+      <ul style="line-height:2.0;font-size:14px;">
+        <li><strong style="color:var(--lime);">Cascada (Waterfall):</strong> imagen en tiempo real del espectro. Cada línea horizontal = 1 segundo. Los colores brillantes = señales fuertes. Es exactamente el espectro que estudiamos, ¡en vivo!</li>
+        <li><strong style="color:var(--cyan);">Líneas verticales brillantes:</strong> emisoras FM. Cada pico = una emisora diferente separada ~200 kHz</li>
+        <li><strong style="color:var(--orange);">Slider de frecuencia:</strong> mueves y sintonizas — igual que el dial de tu radio</li>
+        <li><strong style="color:var(--purple);">Modo de demodulación:</strong> eliges FM, AM, USB, LSB — puedes cambiar y escuchar la diferencia</li>
+      </ul>
+    </div>
+    <!-- Qué puedes hacer -->
+    <div class="card card-accent">
+      <h3 style="color:var(--cyan);">🔬 ¿Qué puedes hacer con esto?</h3>
+      <ul style="line-height:2.0;font-size:14px;">
+        <li>Escuchar emisoras FM de <strong>otro país</strong> en vivo</li>
+        <li>Ver visualmente la <strong>separación de 200 kHz</strong> entre emisoras que calculamos con Carson</li>
+        <li>Cambiar de FM a AM y <strong>escuchar la diferencia de calidad</strong> en tiempo real</li>
+        <li>Ver señales de <strong>aviación, policía, satélites</strong> — todo en el mismo espectro</li>
+        <li>Escuchar señales de <strong>aficionados (HAM radio)</strong> de todo el mundo</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Guía paso a paso -->
+  <div style="background:linear-gradient(135deg,rgba(170,255,0,.06),rgba(0,245,255,.04));border:1px solid rgba(170,255,0,.3);padding:14px 22px;max-width:940px;width:100%;">
+    <div style="font-family:'Orbitron',sans-serif;font-size:10px;letter-spacing:2px;color:var(--lime);margin-bottom:12px;">⚡ GUÍA RÁPIDA — HAZLO AHORA</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start;">
+      <div style="display:flex;gap:8px;align-items:flex-start;flex:1;min-width:200px;">
+        <div style="background:rgba(170,255,0,.2);border:1px solid rgba(170,255,0,.4);color:var(--lime);font-family:'Orbitron',sans-serif;font-size:13px;font-weight:700;padding:4px 10px;flex-shrink:0;">01</div>
+        <p style="font-size:13px;line-height:1.6;">Ve a <strong>websdr.org</strong> → haz clic en cualquier servidor del mapa (preferiblemente uno en América del Sur)</p>
+      </div>
+      <div style="display:flex;gap:8px;align-items:flex-start;flex:1;min-width:200px;">
+        <div style="background:rgba(0,245,255,.2);border:1px solid rgba(0,245,255,.4);color:var(--cyan);font-family:'Orbitron',sans-serif;font-size:13px;font-weight:700;padding:4px 10px;flex-shrink:0;">02</div>
+        <p style="font-size:13px;line-height:1.6;">Busca la sección de <strong>frecuencia</strong> → escribe <strong>98 MHz</strong> (o cualquier frecuencia FM de tu ciudad)</p>
+      </div>
+      <div style="display:flex;gap:8px;align-items:flex-start;flex:1;min-width:200px;">
+        <div style="background:rgba(255,107,0,.2);border:1px solid rgba(255,107,0,.4);color:var(--orange);font-family:'Orbitron',sans-serif;font-size:13px;font-weight:700;padding:4px 10px;flex-shrink:0;">03</div>
+        <p style="font-size:13px;line-height:1.6;">Selecciona modo <strong>FM</strong> en el selector de modulación → escucha. Luego cambia a <strong>AM</strong> — nota la diferencia</p>
+      </div>
+      <div style="display:flex;gap:8px;align-items:flex-start;flex:1;min-width:200px;">
+        <div style="background:rgba(157,0,255,.2);border:1px solid rgba(157,0,255,.4);color:var(--purple);font-family:'Orbitron',sans-serif;font-size:13px;font-weight:700;padding:4px 10px;flex-shrink:0;">04</div>
+        <p style="font-size:13px;line-height:1.6;">Mira la <strong>cascada de colores</strong> → identifica los picos de las emisoras. ¿Puedes medir la separación de ~200 kHz entre ellas?</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Conexión con la teoría -->
+  <div class="analogy" style="max-width:940px;margin-top:10px;">
+    <div class="analogy-title">🔗 CONEXIÓN CON LA TEORÍA DE HOY</div>
+    <p>Cada pico brillante en el espectro del WebSDR es exactamente la <strong>portadora f<sub>c</sub></strong> de una emisora. El ancho de cada señal que ves es el <strong>BW ≈ 180 kHz</strong> que calculamos con Carson. Y si pusieras un analizador de espectro fino, verías las <strong>bandas laterales de colores</strong> que dibujamos en clase — aquí, en señales reales.</p>
+  </div>
+</div>
+
+<!-- ══ SLIDE 30 — HERRAMIENTAS ══ -->
+<div class="slide" id="slide-30">
+  <div class="slide-badge">30 / 31</div>
+  <div class="section-tag">🛠️ Herramientas</div>
+  <div class="slide-title md" style="color:var(--white)">Más herramientas para <span class="glow-cyan">explorar FM</span></div>
+  <div class="divider"></div>
+  <div class="card-grid col3" style="max-width:960px;">
+    <div class="card card-accent">
+      <h3 style="color:var(--cyan)">🌐 Academo.org</h3>
+      <p>Simulador visual de FM. Ajusta frecuencia y amplitud de la señal moduladora y ve cómo cambia la onda FM en tiempo real.</p>
+      <p style="font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--muted);background:rgba(0,0,0,.3);padding:7px;margin-top:10px;">academo.org/demos/frequency-modulation</p>
+    </div>
+    <div class="card card-lime">
+      <h3 style="color:var(--lime)">🧪 PhET Simulations</h3>
+      <p>Simulador de ondas de U. de Colorado. Disponible en español. Ideal para ver propagación de ondas y modulación.</p>
+      <p style="font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--muted);background:rgba(0,0,0,.3);padding:7px;margin-top:10px;">phet.colorado.edu</p>
+    </div>
+    <div class="card card-orange">
+      <h3 style="color:var(--orange)">📡 WebSDR.org</h3>
+      <p>Radio definida por software en el navegador. Escucha señales FM reales de todo el mundo y ve su espectro en tiempo real.</p>
+      <p style="font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--muted);background:rgba(0,0,0,.3);padding:7px;margin-top:10px;">websdr.org</p>
+    </div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:960px;width:100%;margin-top:12px;">
+    <div class="card card-purple">
+      <h3 style="color:var(--purple)">📱 RTL-SDR (hardware real)</h3>
+      <p style="font-size:13px;">Si quieren ir más allá: el dongle RTL-SDR cuesta ~$20 USD y convierte tu computadora en una radio SDR real. Captura señales FM, aviación, meteorología, satélites.</p>
+    </div>
+    <div class="card card-gold">
+      <h3 style="color:var(--gold)">🎓 Próximo paso</h3>
+      <p style="font-size:13px;">Después de dominar FM, la misma lógica aplica a modulación digital: FSK, PSK, QAM. Todo lo que viste hoy en WebSDR también existe en forma digital.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SLIDE 31 — CIERRE ══ -->
+<div class="slide" id="slide-31">
+  <div class="slide-badge">31 / 31</div>
+  <div id="s0-bg"><div class="grid-lines"></div></div>
+  <div class="big-emoji">🎓</div>
+  <div class="slide-title xl"><span class="glow-cyan">¡Excelente clase!</span></div>
+  <div class="divider"></div>
+  <p class="lead">Ahora entiendes FM desde cero, sabes calcular Δf, β y BW,<br>y conoces la historia de quien casi muere por inventarla.</p>
+  <div class="card-grid col3" style="max-width:920px;margin-top:18px;">
+    <div class="card card-accent" style="text-align:center;">
+      <div style="font-size:30px;margin-bottom:8px;">📚</div>
+      <h3 style="color:var(--cyan);margin-bottom:8px;">Tarea</h3>
+      <p style="font-size:13px;">Calcula Δf, β y BW de dos emisoras FM de Quito. Asume f<sub>m</sub> = 15 kHz y Δf = 75 kHz.</p>
+    </div>
+    <div class="card card-gold" style="text-align:center;">
+      <div style="font-size:30px;margin-bottom:8px;">📖</div>
+      <h3 style="color:var(--gold);margin-bottom:8px;">Leer más</h3>
+      <p style="font-size:13px;">Busca "Empire State FM Armstrong" — lee cómo hizo la primera transmisión FM de la historia desde ese edificio.</p>
+    </div>
+    <div class="card card-purple" style="text-align:center;">
+      <div style="font-size:30px;margin-bottom:8px;">🚀</div>
+      <h3 style="color:var(--purple);margin-bottom:8px;">Próxima clase</h3>
+      <p style="font-size:13px;">Modulación digital — FSK, PSK, QAM: ¿cómo enviamos bits usando estas mismas ideas?</p>
+    </div>
+  </div>
+  <div style="margin-top:18px;font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--muted);">EPN · Sistemas de Telecomunicaciones · 2025</div>
+</div>
+
+</div><!-- /#deck -->
+
+<div id="nav">
+  <button class="nav-btn" id="btn-prev" onclick="goTo(currentSlide-1)">← Anterior</button>
+  <div id="slide-counter">1 / 32</div>
+  <button class="nav-btn" id="btn-next" onclick="goTo(currentSlide+1)">Siguiente →</button>
+</div>
+
+<script>
+// ── STARS ──
+const starsEl=document.getElementById('stars');
+for(let i=0;i<120;i++){const s=document.createElement('div');s.className='star';const sz=Math.random()*2+.5;s.style.cssText=`width:${sz}px;height:${sz}px;top:${Math.random()*100}%;left:${Math.random()*100}%;--dur:${2+Math.random()*4}s;animation-delay:${Math.random()*4}s;`;starsEl.appendChild(s);}
+
+// ── SLIDE NAV ──
+const TOTAL=31;
+let currentSlide=0;
+let fmAnimFrame=null;
+let dfAnimFrame=null;
+
+function goTo(n){
+  if(n<0||n>TOTAL)return;
+  if(fmAnimFrame){cancelAnimationFrame(fmAnimFrame);fmAnimFrame=null;}
+  if(dfAnimFrame){cancelAnimationFrame(dfAnimFrame);dfAnimFrame=null;}
+  document.getElementById('slide-'+currentSlide).classList.remove('active');
+  currentSlide=n;
+  document.getElementById('slide-'+currentSlide).classList.add('active');
+  document.getElementById('slide-counter').textContent=(n+1)+' / '+(TOTAL+1);
+  document.getElementById('progress-bar').style.width=((n/TOTAL)*100)+'%';
+  document.getElementById('btn-prev').style.opacity=n===0?'.3':'1';
+  document.getElementById('btn-next').style.opacity=n===TOTAL?'.3':'1';
+  drawSlide(n);
+  if(n===27)renderQuiz();
+}
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight'||e.key===' ')goTo(currentSlide+1);
+  if(e.key==='ArrowLeft')goTo(currentSlide-1);
+});
+
+// ── DRAW HELPERS ──
+function clearC(id){
+  const c=document.getElementById(id);if(!c)return null;
+  const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);
+  ctx.fillStyle='#080f1a';ctx.fillRect(0,0,c.width,c.height);
+  return{c,ctx,w:c.width,h:c.height};
+}
+function lbl(ctx,t,x,y,col='#5a7a9a',sz=11){ctx.fillStyle=col;ctx.font=`${sz}px 'Share Tech Mono',monospace`;ctx.fillText(t,x,y);}
+function arrow(ctx,x1,y1,x2,y2,col){
+  ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+  const a=Math.atan2(y2-y1,x2-x1);ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-8*Math.cos(a-.4),y2-8*Math.sin(a-.4));ctx.lineTo(x2-8*Math.cos(a+.4),y2-8*Math.sin(a+.4));ctx.closePath();ctx.fill();
+}
+
+// ── PER-SLIDE DRAWINGS ──
+function drawSlide(n){
+  if(n===2)drawSignal();
+  if(n===3)drawParams();
+  if(n===6)drawAMvsFM();
+  if(n===7)drawCarrier();
+  if(n===8)drawFMAnim();
+  if(n===12)drawDeviationInteractive();
+  if(n===15)drawCarsonViz();
+  if(n===16)drawCarsonDetail();
+  if(n===20)drawSpectrum();
+}
+
+function drawSignal(){
+  const r=clearC('c-signal');if(!r)return;const{ctx,w,h}=r;
+  ctx.strokeStyle='rgba(0,245,255,.06)';ctx.lineWidth=1;
+  for(let y=0;y<=h;y+=h/4){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
+  ctx.strokeStyle='rgba(255,255,255,.12)';ctx.setLineDash([4,6]);ctx.beginPath();ctx.moveTo(0,h/2);ctx.lineTo(w,h/2);ctx.stroke();ctx.setLineDash([]);
+  ctx.strokeStyle='#00f5ff';ctx.lineWidth=2.2;ctx.shadowBlur=10;ctx.shadowColor='#00f5ff';
+  ctx.beginPath();
+  for(let x=0;x<=w;x++){const t=x/w;const y=h/2-(Math.sin(t*2*Math.PI*3)*28+Math.sin(t*2*Math.PI*7)*16+Math.sin(t*2*Math.PI*11)*9+Math.sin(t*2*Math.PI*17)*5);x===0?ctx.moveTo(x,y):ctx.lineTo(x,y);}
+  ctx.stroke();ctx.shadowBlur=0;
+  lbl(ctx,'Señal de audio (voz/música)',8,16,'#00f5ff',12);lbl(ctx,'Tiempo (t) →',w-100,h-5,'#5a7a9a',10);
+}
+
+function drawParams(){
+  const r=clearC('c-params');if(!r)return;const{ctx,w,h}=r;
+  const seg=w/3;const mid=h/2;
+  ctx.strokeStyle='rgba(255,255,255,.06)';ctx.lineWidth=1;
+  [seg,seg*2].forEach(x=>{ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();});
+  function seg3(ox,amp,freq,color,label,phase=0){
+    ctx.strokeStyle='rgba(255,255,255,.05)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(ox,mid);ctx.lineTo(ox+seg,mid);ctx.stroke();
+    ctx.strokeStyle=color;ctx.lineWidth=2;ctx.shadowBlur=8;ctx.shadowColor=color;
+    ctx.beginPath();for(let x=0;x<=seg;x++){const t=x/seg;const y=mid-Math.sin(t*2*Math.PI*freq+phase)*amp;x===0?ctx.moveTo(ox+x,y):ctx.lineTo(ox+x,y);}
+    ctx.stroke();ctx.shadowBlur=0;lbl(ctx,label,ox+6,16,color,12);
+  }
+  seg3(0,50,2,'#ff6b00','AMPLITUD alta');
+  seg3(seg,50,4,'#00f5ff','FRECUENCIA alta');
+  seg3(seg*2,50,2,'#aaff00','FASE desplazada',Math.PI/2);
+}
+
+function drawAMvsFM(){
+  const r=clearC('c-amvsfm');if(!r)return;const{ctx,w,h}=r;
+  const row=h/3,midy0=row*.5+8,midy1=row*1.5,midy2=row*2.5;
+  lbl(ctx,'Señal moduladora (audio)',6,row-4,'#aaff00',11);
+  lbl(ctx,'AM — amplitud varía',6,row*2-4,'#ff6b00',11);
+  lbl(ctx,'FM — frecuencia varía',6,row*3-4,'#00f5ff',11);
+  ctx.strokeStyle='#aaff00';ctx.lineWidth=2;ctx.shadowBlur=7;ctx.shadowColor='#aaff00';
+  ctx.beginPath();for(let x=0;x<=w;x++){const t=x/w;const y=midy0-Math.sin(t*2*Math.PI*2)*26;x===0?ctx.moveTo(x,y):ctx.lineTo(x,y);}ctx.stroke();ctx.shadowBlur=0;
+  ctx.strokeStyle='#ff6b00';ctx.lineWidth=1.8;ctx.shadowBlur=7;ctx.shadowColor='#ff6b00';
+  ctx.beginPath();for(let x=0;x<=w;x++){const t=x/w;const env=.5+.48*Math.sin(t*2*Math.PI*2);const y=midy1-Math.sin(t*2*Math.PI*14)*26*env;x===0?ctx.moveTo(x,y):ctx.lineTo(x,y);}ctx.stroke();ctx.shadowBlur=0;
+  ctx.strokeStyle='#00f5ff';ctx.lineWidth=1.8;ctx.shadowBlur=7;ctx.shadowColor='#00f5ff';
+  ctx.beginPath();let ph=0;for(let x=0;x<=w;x++){const t=x/w;const mf=1+Math.sin(t*2*Math.PI*2);ph+=.08*(12+mf*6);const y=midy2-Math.sin(ph*.1)*28;x===0?ctx.moveTo(x,y):ctx.lineTo(x,y);}ctx.stroke();ctx.shadowBlur=0;
+}
+
+function drawCarrier(){
+  const r=clearC('c-carrier');if(!r)return;const{ctx,w,h}=r;const mid=h/2;
+  ctx.strokeStyle='#00f5ff';ctx.lineWidth=2;ctx.shadowBlur=8;ctx.shadowColor='#00f5ff';
+  ctx.beginPath();for(let x=0;x<=w;x++){const t=x/w;const y=mid-Math.sin(t*2*Math.PI*8)*33;x===0?ctx.moveTo(x,y):ctx.lineTo(x,y);}ctx.stroke();ctx.shadowBlur=0;
+  lbl(ctx,'Portadora f_c (alta frecuencia, amplitud CONSTANTE)',8,16,'#00f5ff',12);
+  ctx.strokeStyle='rgba(170,255,0,.65)';ctx.lineWidth=2;ctx.setLineDash([4,4]);
+  ctx.beginPath();for(let x=0;x<=w;x++){const t=x/w;const y=mid-Math.sin(t*2*Math.PI*1.5)*36;x===0?ctx.moveTo(x,y):ctx.lineTo(x,y);}ctx.stroke();ctx.setLineDash([]);
+  lbl(ctx,'Moduladora m(t) — señal de audio (baja frecuencia)',8,h-5,'#aaff00',12);
+}
+
+function drawFMAnim(){
+  const c=document.getElementById('c-fm-anim');if(!c)return;
+  const ctx=c.getContext('2d');const w=c.width,h=c.height;
+  let t=0;
+  function frame(){
+    ctx.fillStyle='#080f1a';ctx.fillRect(0,0,w,h);
+    ctx.strokeStyle='rgba(0,245,255,.04)';ctx.lineWidth=1;
+    for(let y=0;y<=h;y+=h/4){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
+    const row=h/2;const mid1=row*.45+4,mid2=row*1.55;
+    ctx.strokeStyle='#aaff00';ctx.lineWidth=2;ctx.shadowBlur=6;ctx.shadowColor='#aaff00';
+    ctx.beginPath();for(let x=0;x<=w;x++){const p=(x/w+t*.05)%1;const y=mid1-Math.sin(p*2*Math.PI*2)*26;x===0?ctx.moveTo(x,y):ctx.lineTo(x,y);}ctx.stroke();ctx.shadowBlur=0;
+    lbl(ctx,'m(t) — señal moduladora',6,13,'#aaff00',11);
+    ctx.strokeStyle='#00f5ff';ctx.lineWidth=2;ctx.shadowBlur=8;ctx.shadowColor='#00f5ff';
+    ctx.beginPath();let ph=0;for(let x=0;x<=w;x++){const p=(x/w+t*.05)%1;const mF=1+Math.sin(p*2*Math.PI*2);ph+=(.06*(10+mF*7));const y=mid2-Math.sin(ph*.1)*34;x===0?ctx.moveTo(x,y):ctx.lineTo(x,y);}ctx.stroke();ctx.shadowBlur=0;
+    lbl(ctx,'s_FM(t) — la freq sube cuando m(t) es positivo, baja cuando es negativo',6,row+14,'#00f5ff',11);
+    t++;fmAnimFrame=requestAnimationFrame(frame);
+  }
+  frame();
+}
+
+function drawDeviationInteractive(){
+  const slider=document.getElementById('slider-df');
+  const labelEl=document.getElementById('label-df');
+  function redraw(){
+    const df=parseInt(slider.value);
+    labelEl.textContent=`Δf = ${df} kHz — f_c ± ${df} kHz (${df>=75?'⚠️ Límite estándar FM':'✅ Dentro de límite'})`;
+    const r=clearC('c-deviation-interactive');if(!r)return;const{ctx,w,h}=r;
+    const mid=h/2;const cx=w/2;
+    // Central axis
+    ctx.strokeStyle='rgba(255,255,255,.15)';ctx.lineWidth=1;ctx.setLineDash([5,5]);
+    ctx.beginPath();ctx.moveTo(20,mid);ctx.lineTo(w-20,mid);ctx.stroke();ctx.setLineDash([]);
+    // FM signal with deviation
+    const scale=df/75;
+    ctx.strokeStyle='#00f5ff';ctx.lineWidth=2;ctx.shadowBlur=8;ctx.shadowColor='#00f5ff';
+    ctx.beginPath();let ph=0;
+    for(let x=0;x<=w;x++){const norm=x/w;const mod=Math.sin(norm*2*Math.PI*1.5);ph+=.07*(10+mod*7*scale);const y=mid-Math.sin(ph*.1)*36;x===0?ctx.moveTo(x,y):ctx.lineTo(x,y);}
+    ctx.stroke();ctx.shadowBlur=0;
+    // Deviation arrows
+    const arrH=Math.min(60,df*0.8+10);
+    arrow(ctx,cx,mid,cx,mid-arrH,'#ff6b00');
+    arrow(ctx,cx+12,mid,cx+12,mid+arrH,'#ff6b00');
+    lbl(ctx,`+${df} kHz`,cx+18,mid-arrH+14,'#ff6b00',12);
+    lbl(ctx,`-${df} kHz`,cx+18,mid+arrH-4,'#ff6b00',12);
+    lbl(ctx,'f_c (centro)',8,mid-5,'#5a7a9a',11);
+    // Frequency range bar at bottom
+    const bw=df*2;const barW=Math.min((bw/200)*w*.8,w*.85);
+    const bx=(w-barW)/2;
+    ctx.fillStyle='rgba(0,245,255,.1)';ctx.fillRect(bx,h-22,barW,12);
+    ctx.strokeStyle=df>=75?'#ff006e':'#aaff00';ctx.lineWidth=1;ctx.strokeRect(bx,h-22,barW,12);
+    lbl(ctx,`Rango de frecuencia: ${bw} kHz`,bx,h-5,df>=75?'#ff006e':'#aaff00',11);
+  }
+  slider.oninput=redraw;
+  redraw();
+}
+
+function drawCarsonViz(){
+  const r=clearC('c-carson');if(!r)return;const{ctx,w,h}=r;
+  // Three FM scenarios side by side
+  const cases=[
+    {df:25,fm:5,color:'#9d00ff',label:'Voz (estrecha)'},
+    {df:75,fm:15,color:'#00f5ff',label:'Radio FM (comercial)'},
+    {df:75,fm:5,color:'#aaff00',label:'Tono grave + Δf alto'},
+  ];
+  const seg=w/3;const mid=h*0.5;
+  cases.forEach((c,i)=>{
+    const ox=i*seg;const bw=2*(c.df+c.fm);
+    const barW=(bw/250)*seg*.9;const bx=ox+(seg-barW)/2;
+    // Background bar
+    ctx.fillStyle=`${c.color}18`;ctx.fillRect(bx,mid-25,barW,50);
+    ctx.strokeStyle=c.color;ctx.lineWidth=1.5;ctx.strokeRect(bx,mid-25,barW,50);
+    // Labels
+    lbl(ctx,c.label,ox+6,16,c.color,12);
+    lbl(ctx,`Δf=${c.df}kHz, fm=${c.fm}kHz`,ox+6,30,'#5a7a9a',10);
+    lbl(ctx,`BW = 2(${c.df}+${c.fm}) = ${bw} kHz`,ox+6,h-20,c.color,11);
+    // Dividers
+    if(i>0){ctx.strokeStyle='rgba(255,255,255,.08)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(ox,0);ctx.lineTo(ox,h);ctx.stroke();}
+  });
+  lbl(ctx,'Comparación de anchos de banda FM con Regla de Carson',8,h-5,'#5a7a9a',10);
+}
+
+function drawCarsonDetail(){
+  const r=clearC('c-carson');if(!r)return;const{ctx,w,h}=r;
+  // already done in 15, reuse
+  drawCarsonViz();
+}
+
+function drawSpectrum(){
+  const r=clearC('c-spectrum');if(!r)return;const{ctx,w,h}=r;
+  const floor=h-30;const cx=w/2;const spacing=50;
+
+  // Frequency axis
+  ctx.strokeStyle='rgba(255,255,255,.12)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(16,floor);ctx.lineTo(w-16,floor);ctx.stroke();
+
+  // Color per distance from center — plain meaning
+  const orderColors={0:'#aaff00',1:'#00f5ff',2:'#9d00ff',3:'#ff6b00',4:'#ff6b00',5:'#ff6b00',6:'#ff6b00',7:'#ff6b00'};
+
+  // Approximate amplitudes for β=5 (visual only, no need to say Bessel)
+  const J=[0.18,.33,.05,.36,.39,.26,.13,.05];
+
+  function bar(x,amp,col,labelBelow,tip){
+    const bH=Math.max(Math.abs(amp)*148,4);
+    const grad=ctx.createLinearGradient(0,floor-bH,0,floor);
+    grad.addColorStop(0,col);grad.addColorStop(1,col+'18');
+    ctx.fillStyle=grad;ctx.fillRect(x-5,floor-bH,10,bH);
+    ctx.strokeStyle=col;ctx.lineWidth=2;ctx.shadowBlur=12;ctx.shadowColor=col;
+    ctx.beginPath();ctx.moveTo(x,floor);ctx.lineTo(x,floor-bH);ctx.stroke();ctx.shadowBlur=0;
+    ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,floor-bH,3.5,0,Math.PI*2);ctx.fill();
+    if(labelBelow)lbl(ctx,labelBelow,x-18,floor+14,'#5a7a9a',9);
+    if(tip)lbl(ctx,tip,x-12,floor-bH-7,col,9);
+  }
+
+  // Portadora central
+  bar(cx,.18,'#aaff00','98.5 MHz','La emisora');
+
+  // Bandas laterales — plain labels only for first 2 pairs
+  const plainLabels=[
+    ['1er par','1er par'],
+    ['2do par','2do par'],
+    ['3er par','3er par'],
+  ];
+  J.forEach((amp,idx)=>{
+    const n=idx+1;
+    const col=orderColors[Math.min(n,4)];
+    const xR=cx+n*spacing; const xL=cx-n*spacing;
+    const pl=plainLabels[idx];
+    const tipR=pl?pl[0]:'';const tipL=pl?pl[1]:'';
+    if(xR<w-8) bar(xR,amp,col,n<=3?`+${n}×fm`:'',n<=3?tipR:'');
+    if(xL>8)   bar(xL,amp,col,n<=3?`-${n}×fm`:'',n<=3?tipL:'');
+  });
+
+  // Title inside canvas
+  lbl(ctx,'Espectro FM — todas las frecuencias que ocupa la señal en el aire',8,15,'#00f5ff',12);
+
+  // BW bracket with plain label
+  const bwL=cx-7*spacing; const bwR=cx+7*spacing;
+  if(bwL>4&&bwR<w-4){
+    arrow(ctx,bwL,h-6,bwR,h-6,'#aaff00');
+    arrow(ctx,bwR,h-6,bwL,h-6,'#aaff00');
+    lbl(ctx,'↔ Ancho total que ocupa la emisora en el dial (≈180 kHz)',cx-112,h-8,'#aaff00',10);
+  }
+
+  // Y-axis label
+  lbl(ctx,'Energía ↑',3,floor-130,'#5a7a9a',9);
+}
+
+// ── QUIZ ──
+const questions=[
+  // Fundamentos
+  {q:"¿Qué parámetro de la portadora varía en FM?",opts:["Amplitud","Frecuencia","Fase","Potencia"],ans:1,exp:"FM = Frequency Modulation → varía la FRECUENCIA. La amplitud permanece constante."},
+  {q:"¿Qué es una señal en telecomunicaciones?",opts:["Un cable eléctrico","Información que varía en el tiempo","Un transmisor de radio","Una antena"],ans:1,exp:"Una señal es información que varía en el tiempo — puede ser eléctrica, acústica u óptica."},
+  {q:"¿Por qué no se puede transmitir la voz directamente sin modular?",opts:["Porque es muy cara","Porque necesitaría antenas de kilómetros y habría interferencia total","Porque la voz es digital","Porque no existe tecnología para eso"],ans:1,exp:"La voz tiene frecuencias de 300–3400 Hz. Transmitirla directamente requeriría antenas enormes y todas las emisoras interferirían entre sí."},
+  {q:"¿En qué banda de frecuencias opera la radio FM comercial?",opts:["530 – 1700 kHz","88 – 108 MHz","300 – 3400 Hz","2.4 – 5.8 GHz"],ans:1,exp:"La radio FM comercial opera entre 88 y 108 MHz. AM opera en 530–1700 kHz."},
+  // Δf
+  {q:"¿Qué determina la desviación de frecuencia Δf?",opts:["La frecuencia del audio","La amplitud del audio","La frecuencia de la portadora","La fase de la señal"],ans:1,exp:"Δf = k_f · A_m — depende de la AMPLITUD del audio. Más volumen = más desviación."},
+  {q:"¿Cuánto vale Δf si hay silencio total en el micrófono?",opts:["75 kHz","El máximo posible","Δf = 0 — no hay desviación","Depende de la emisora"],ans:2,exp:"Si A_m = 0 (silencio), entonces Δf = k_f × 0 = 0. La portadora mantiene exactamente f_c."},
+  {q:"k_f = 30 kHz/V y A_m = 2 V. ¿Cuánto vale Δf?",opts:["15 kHz","60 kHz","32 kHz","2 kHz"],ans:1,exp:"Δf = k_f × A_m = 30 kHz/V × 2 V = 60 kHz."},
+  {q:"Si la amplitud del audio se duplica, ¿qué pasa con Δf?",opts:["Se mantiene igual","Se divide a la mitad","Se duplica","Se cuadruplica"],ans:2,exp:"Δf = k_f · A_m — es proporcional a A_m. Si A_m × 2, entonces Δf × 2."},
+  // Índice β y Carson
+  {q:"¿Cuál es la fórmula del índice de modulación FM (β)?",opts:["β = A_m / A_c","β = f_c / f_m","β = Δf / f_m","β = BW / 2"],ans:2,exp:"β = Δf / f_m — desviación máxima dividida entre la frecuencia de la señal moduladora."},
+  {q:"Radio FM comercial: Δf = 75 kHz, f_m = 15 kHz. ¿Cuánto vale β?",opts:["β = 0.2","β = 5","β = 15","β = 75"],ans:1,exp:"β = 75 kHz / 15 kHz = 5. Es el valor típico de la radio FM comercial de alta calidad."},
+  {q:"¿Qué porcentaje de la potencia FM captura la Regla de Carson?",opts:["50%","75%","98%","100%"],ans:2,exp:"La Regla de Carson (BW = 2(Δf + f_m)) captura aproximadamente el 98% de la potencia de la señal FM."},
+  {q:"Δf = 75 kHz, f_m = 15 kHz. ¿Cuánto es el BW según Carson?",opts:["75 kHz","150 kHz","180 kHz","200 kHz"],ans:2,exp:"BW = 2·(75 + 15) = 2·90 = 180 kHz. Por eso el canal FM estándar tiene 200 kHz (con margen de guarda)."},
+  // Historia y comparativa
+  {q:"¿Quién inventó el sistema FM de banda ancha?",opts:["Guglielmo Marconi","Nikola Tesla","Edwin Armstrong","Heinrich Hertz"],ans:2,exp:"Edwin Armstrong inventó FM en 1933 desde el Empire State Building, desafiando a toda la industria de AM."},
+  {q:"¿Por qué FM suena mejor que AM?",opts:["Porque usa más potencia","Porque el ruido eléctrico no afecta la frecuencia, sino la amplitud","Porque opera en frecuencias más bajas","Porque usa antenas más grandes"],ans:1,exp:"El ruido afecta la AMPLITUD. FM lleva la info en la frecuencia → el ruido no la toca. Por eso FM suena más limpio."},
+  {q:"Una emisora en 101.3 MHz con Δf=75 kHz. ¿Cuál es su frecuencia máxima?",opts:["101.375 MHz","101.075 MHz","101.575 MHz","101.225 MHz"],ans:0,exp:"f_máx = f_c + Δf = 101.3 MHz + 0.075 MHz = 101.375 MHz."},
+];
+
+let qIdx=0,score=0,answered=false;
+
+function renderQuiz(){
+  const q=questions[qIdx];
+  document.getElementById('quiz-q-num').textContent=`Pregunta ${qIdx+1} de ${questions.length}`;
+  document.getElementById('quiz-pb').style.width=((qIdx/questions.length)*100)+'%';
+  document.getElementById('quiz-q-text').textContent=q.q;
+  const optsEl=document.getElementById('quiz-opts');optsEl.innerHTML='';
+  q.opts.forEach((opt,i)=>{
+    const btn=document.createElement('button');btn.className='quiz-opt';btn.textContent=opt;
+    btn.onclick=()=>answer(i,btn);optsEl.appendChild(btn);
+  });
+  document.getElementById('quiz-feedback').textContent='';
+  document.getElementById('quiz-next').style.display='none';
+  answered=false;
+}
+
+function answer(idx,btn){
+  if(answered)return;answered=true;
+  const q=questions[qIdx];
+  const opts=document.querySelectorAll('.quiz-opt');
+  opts.forEach(b=>b.style.cursor='default');
+  const fb=document.getElementById('quiz-feedback');
+  if(idx===q.ans){btn.classList.add('correct');score++;fb.textContent='✅ ¡Correcto! '+q.exp;fb.style.color='var(--lime)';}
+  else{btn.classList.add('wrong');opts[q.ans].classList.add('correct');fb.textContent='❌ No exactamente. '+q.exp;fb.style.color='var(--pink)';}
+  document.getElementById('quiz-pb').style.width=(((qIdx+1)/questions.length)*100)+'%';
+  if(qIdx<questions.length-1)document.getElementById('quiz-next').style.display='inline-block';
+  else setTimeout(showFinal,1400);
+}
+
+document.getElementById('quiz-next').onclick=()=>{qIdx++;renderQuiz();};
+
+function showFinal(){
+  ['quiz-q-text','quiz-opts','quiz-feedback','quiz-next','quiz-q-num','quiz-progress-mini'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display='none';});
+  const fin=document.getElementById('quiz-final');fin.style.display='block';
+  document.getElementById('quiz-pb').style.width='100%';
+  const pct=score/questions.length;
+  document.getElementById('quiz-score-text').textContent=`${score} / ${questions.length}`;
+  const stars=pct>=.93?'⭐⭐⭐⭐⭐':pct>=.73?'⭐⭐⭐⭐':pct>=.53?'⭐⭐⭐':pct>=.33?'⭐⭐':'⭐';
+  document.getElementById('quiz-stars').textContent=stars;
+  const msgs=['Repasa todas las diapositivas con calma 💪','Buen esfuerzo — revisa Δf y Carson 📚','¡Ya tienes la base! Practica los ejercicios 🎯','¡Muy bien! Casi dominas FM 🔥','¡Excelente trabajo! 🚀','¡PERFECTO — FM dominado completamente! 🏆'];
+  const mi=Math.min(Math.floor(pct*5.99),5);
+  document.getElementById('quiz-msg').textContent=msgs[mi];
+}
+
+function resetQuiz(){
+  qIdx=0;score=0;answered=false;
+  document.getElementById('quiz-final').style.display='none';
+  ['quiz-q-text','quiz-opts','quiz-feedback','quiz-q-num','quiz-progress-mini'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display='';});
+  document.getElementById('quiz-opts').style.display='grid';
+  renderQuiz();
+}
+
+goTo(0);
+</script>
+</body>
+</html>
